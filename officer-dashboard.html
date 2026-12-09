@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>APS CAREER HUB - Officer Dashboard</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f4f8;
+        }
+
+        header {
+            background: #123c69;
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .container {
+            padding: 30px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.1);
+        }
+
+        .card h3 {
+            color: #123c69;
+        }
+
+        button {
+            background: #123c69;
+            color: white;
+            border: none;
+            padding: 11px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        #officer-content {
+            margin-top: 30px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>APS CAREER HUB</h2>
+    <button onclick="logout()">Logout</button>
+</header>
+
+<div class="container">
+
+    <h2>Welcome, Placement Officer!</h2>
+    <p>Manage student placements and recruitment activities.</p>
+
+    <div class="cards">
+
+        <div class="card">
+            <h3>Student Management</h3>
+            <button onclick="showOfficerSection('students')">Open</button>
+        </div>
+
+        <div class="card">
+            <h3>Company Management</h3>
+            <button onclick="showOfficerSection('companies')">Open</button>
+        </div>
+
+        <div class="card">
+            <h3>Placement Drives</h3>
+            <button onclick="showOfficerSection('drives')">Open</button>
+        </div>
+
+        <div class="card">
+            <h3>Notifications</h3>
+            <button onclick="showOfficerSection('notifications')">Open</button>
+        </div>
+
+        <div class="card">
+            <h3>Resume Management</h3>
+            <button onclick="showOfficerSection('resumes')">Open</button>
+        </div>
+        <div class="card">
+            <h3>Student Applications</h3>
+            <button onclick="showOfficerSection('applications')">
+             View Applications
+            </button>
+        </div>
+
+    </div>
+
+    <div id="officer-content"></div>
+
+</div>
+
+<script>
+
+function showOfficerSection(section) {
+
+    const content = document.getElementById("officer-content");
+
+    if (section === "students") {
+
+        content.innerHTML = `
+            <h2>Student Management</h2>
+
+            <input type="text"
+                id="studentSearch"
+                placeholder="Enter Student Name or USN"
+                style="padding:12px; width:280px;">
+
+            <button onclick="searchStudent()">Search</button>
+            <button onclick="searchStudent()">View All Students</button>
+
+            <div id="studentSearchResult"></div>
+        `;
+    }
+
+    else if (section === "companies") {
+
+    content.innerHTML = `
+        <h2>Company Management</h2>
+
+        <div class="card">
+            <h3>Add New Company</h3>
+
+            <input type="text" id="companyName"
+                placeholder="Company Name" required><br><br>
+
+            <input type="email" id="companyEmail"
+                placeholder="Company Email" required><br><br>
+
+            <input type="text" id="jobRole"
+                placeholder="Job Role" required><br><br>
+
+            <input type="number" id="minCgpa"
+                placeholder="Minimum CGPA" min="0" max="10" step="0.1" required><br><br>
+
+            <button onclick="addCompany()">Add Company</button>
+        </div>
+
+        <div id="companyList"></div>
+    `;
+
+    displayCompanies();
+}
+else if (section === "drives") {
+
+    content.innerHTML = `
+        <h2>Placement Drives</h2>
+
+        <div class="card">
+            <h3>Create New Placement Drive</h3>
+            <div id="companyDropdown">
+                Loading companies...
+            </div>
+        </div>
+
+        <div id="driveList"></div>
+    `;
+
+    fetch("http://localhost:3000/api/companies")
+        .then(response => response.json())
+        .then(result => {
+
+            const dropdown =
+                document.getElementById("companyDropdown");
+
+            if (result.status !== "success") {
+                dropdown.innerHTML = "Unable to load companies.";
+                return;
+            }
+
+            if (result.companies.length === 0) {
+                dropdown.innerHTML = "Please add a company first.";
+                return;
+            }
+
+            let companyOptions = "";
+
+            result.companies.forEach(company => {
+                companyOptions += `
+                    <option value="${company.id}">
+                        ${company.name}
+                    </option>
+                `;
+            });
+
+            dropdown.innerHTML = `
+                <label>Select Company</label><br>
+
+                <select id="driveCompany">
+                    ${companyOptions}
+                </select><br><br>
+
+                <input type="text" id="driveRole"
+                    placeholder="Job Role"><br><br>
+
+                <textarea id="driveDescription"
+                    placeholder="Job Description"></textarea><br><br>
+
+                <input type="number" id="driveCgpa"
+                    placeholder="Minimum CGPA"
+                    min="0" max="10" step="0.1"><br><br>
+
+                <label>Application Deadline</label><br>
+
+                <input type="date" id="driveDeadline"><br><br>
+
+                <button onclick="addDrive()">Create Drive</button>
+            `;
+
+            displayDrives();
+
+        })
+        .catch(error => {
+            console.error("Company dropdown error:", error);
+
+            document.getElementById("companyDropdown").innerHTML =
+                "Unable to connect to server.";
+        });
+}
+   else if (section === "notifications") {
+
+    content.innerHTML = `
+        <h2>Notifications Management</h2>
+
+        <div class="card">
+            <h3>Create New Notification</h3>
+
+            <input type="text"
+                id="notificationTitle"
+                placeholder="Notification Title"><br><br>
+
+            <textarea
+                id="notificationMessage"
+                placeholder="Write Announcement"
+                rows="5"
+                style="width:90%; padding:12px;">
+            </textarea><br><br>
+
+            <button onclick="addNotification()">
+                Publish Notification
+            </button>
+        </div>
+
+        <div id="notificationList"></div>
+    `;
+
+    displayNotifications();
+}
+
+else if (section === "applications") {
+
+    content.innerHTML = `
+        <h2>Student Applications</h2>
+
+        <div id="applicationList">
+            Loading student applications...
+        </div>
+    `;
+
+    fetch("http://localhost:3000/api/officer/applications")
+        .then(response => response.json())
+        .then(result => {
+
+            const list = document.getElementById("applicationList");
+
+            if (result.status !== "success") {
+                list.innerHTML = "Unable to load applications.";
+                return;
+            }
+
+            const applications = result.applications;
+
+            if (applications.length === 0) {
+                list.innerHTML = "<p>No student applications found.</p>";
+                return;
+            }
+
+            list.innerHTML = applications.map(app => `
+
+                <div class="card">
+
+                    <h3>${app.full_name}</h3>
+
+                    <p><b>USN:</b> ${app.usn}</p>
+
+                    <p><b>Department:</b> ${app.branch}</p>
+
+                    <p><b>Semester:</b> ${app.semester}</p>
+
+                    <hr>
+
+                    <p><b>Company:</b> ${app.company_name}</p>
+
+                    <p><b>Job Role:</b> ${app.job_role}</p>
+
+                    <p><b>Applied Date:</b>
+                        ${new Date(app.applied_at).toLocaleDateString()}
+                    </p>
+
+                    <p><b>Application Status:</b></p>
+
+                    <select onchange="updateOfficerApplicationStatus(${app.id}, this.value)">
+
+                        <option value="Pending" ${app.application_status === "Pending" ? "selected" : ""}>Pending</option>
+
+                        <option value="Shortlisted" ${app.application_status === "Shortlisted" ? "selected" : ""}>Shortlisted</option>
+
+                        <option value="Rejected" ${app.application_status === "Rejected" ? "selected" : ""}>Rejected</option>
+
+                        <option value="Selected" ${app.application_status === "Selected" ? "selected" : ""}>Selected</option>
+
+                    </select>
+
+                </div>
+
+            `).join("");
+
+        })
+        .catch(error => {
+
+            console.error("Applications loading error:", error);
+
+            document.getElementById("applicationList").innerHTML =
+                "Unable to connect to server.";
+
+        });
+}   
+else if (section === "resumes") {
+
+    content.innerHTML = `
+        <h2>Resume Management</h2>
+
+        <div id="resumeResult">
+            Loading student resumes...
+        </div>
+    `;
+
+    fetch("http://localhost:3000/api/officer/resumes")
+        .then(response => response.json())
+        .then(result => {
+
+            const resumeResult =
+                document.getElementById("resumeResult");
+
+            if (result.status !== "success") {
+                resumeResult.textContent = "Unable to load resumes.";
+                return;
+            }
+
+            if (result.resumes.length === 0) {
+                resumeResult.innerHTML =
+                    "<p>No student resumes uploaded yet.</p>";
+                return;
+            }
+
+            resumeResult.innerHTML = result.resumes.map(resume => `
+
+                <div class="card">
+
+                    <h3>${resume.full_name}</h3>
+
+                    <p><strong>USN:</strong> ${resume.usn}</p>
+
+                    <p><strong>Department:</strong> ${resume.branch}</p>
+
+                    <p><strong>Semester:</strong> ${resume.semester}</p>
+
+                    <p><strong>Resume:</strong> ${resume.file_name}</p>
+
+                    <p><strong>Uploaded:</strong> ${resume.uploaded_at}</p>
+
+                    <button onclick="window.open(
+                        'http://localhost:3000/api/resume/${resume.student_id}/view',
+                        '_blank'
+                    )">View Resume</button>
+
+                    <button onclick="window.open(
+                        'http://localhost:3000/api/resume/${resume.student_id}/download',
+                        '_blank'
+                    )">Download Resume</button>
+
+                </div>
+
+            `).join("");
+
+        })
+        .catch(error => {
+
+            console.error("Resume loading error:", error);
+
+            document.getElementById("resumeResult").textContent =
+                "Unable to connect to server.";
+
+        });
+}
+
+// End of showOfficerSection function
+}
+async function updateOfficerApplicationStatus(applicationId, status) {
+
+    try {
+
+        const response = await fetch(
+            `http://localhost:3000/api/officer/applications/${applicationId}/status`,
+            {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    status: status
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        if (result.status === "success") {
+
+            alert("Application status updated successfully!");
+
+            showOfficerSection("applications");
+
+        } else {
+
+            alert(result.message);
+
+        }
+
+    } catch (error) {
+
+        console.error("Status update error:", error);
+
+        alert("Unable to connect to server.");
+
+    }
+}
+
+async function displayCompanies() {
+
+    const list = document.getElementById("companyList");
+
+    if (!list) return;
+
+    list.innerHTML = "<p>Loading companies...</p>";
+
+    try {
+        const response = await fetch(
+            "http://localhost:3000/api/companies"
+        );
+
+        const result = await response.json();
+
+        if (result.status !== "success") {
+            list.innerHTML = "<p>Unable to load companies.</p>";
+            return;
+        }
+
+        const companies = result.companies;
+
+        if (companies.length === 0) {
+            list.innerHTML = "<p>No companies added yet.</p>";
+            return;
+        }
+
+        list.innerHTML = "<h3>Registered Companies</h3>";
+
+        companies.forEach(function(company) {
+            list.innerHTML += `
+                <div class="card">
+                    <h3>${company.name}</h3>
+                    <p>Email: ${company.email || "Not available"}</p>
+                    <p>Job Role: ${company.role || "Not available"}</p>
+                    <p>Minimum CGPA: ${company.cgpa}</p>
+                </div>
+            `;
+        });
+
+    } catch (error) {
+        console.error("Company loading error:", error);
+        list.innerHTML = "<p>Unable to connect to server.</p>";
+    }
+}
+function deleteCompany(id) {
+
+    let companies = JSON.parse(localStorage.getItem("companies")) || [];
+
+    companies = companies.filter(function(company) {
+        return company.id !== id;
+    });
+
+    localStorage.setItem("companies", JSON.stringify(companies));
+
+    alert("Company deleted successfully!");
+
+    displayCompanies();
+}
+async function addDrive() {
+
+    const company = document.getElementById("driveCompany").value;
+    const role = document.getElementById("driveRole").value.trim();
+    const description = document.getElementById("driveDescription").value.trim();
+    const cgpa = document.getElementById("driveCgpa").value;
+    const deadline = document.getElementById("driveDeadline").value;
+
+    if (!company || !role || !description || cgpa === "" || !deadline) {
+        alert("Please fill all placement drive details!");
+        return;
+    }
+
+    if (Number(cgpa) < 0 || Number(cgpa) > 10) {
+        alert("CGPA must be between 0 and 10.");
+        return;
+    }
+
+    try {
+
+        const response = await fetch("http://localhost:3000/api/drives", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                company_id: Number(company),
+                role: role,
+                description: description,
+                cgpa: cgpa,
+                deadline: deadline
+            })
+        });
+
+        const result = await response.json();
+
+        if (result.status === "success") {
+            alert("Placement Drive Created Successfully!");
+            displayDrives();
+        } else {
+            alert(result.message);
+        }
+
+    } catch (error) {
+        console.error("Drive creation error:", error);
+        alert("Unable to connect to server.");
+    }
+}
+async function displayDrives() {
+
+    const list = document.getElementById("driveList");
+
+    if (!list) return;
+
+    list.innerHTML = "<p>Loading placement drives...</p>";
+
+    try {
+
+        const response = await fetch(
+            "http://localhost:3000/api/drives"
+        );
+
+        const result = await response.json();
+
+        if (result.status !== "success") {
+            list.innerHTML = "<p>Unable to load placement drives.</p>";
+            return;
+        }
+
+        const drives = result.drives;
+
+        if (drives.length === 0) {
+            list.innerHTML = "<p>No placement drives available.</p>";
+            return;
+        }
+
+        list.innerHTML = "<h3>Available Placement Drives</h3>";
+
+        drives.forEach(function(drive) {
+
+            list.innerHTML += `
+                <div class="card">
+
+                    <h3>${drive.company}</h3>
+
+                    <p><b>Job Role:</b> ${drive.role}</p>
+
+                    <p><b>Description:</b> ${drive.description}</p>
+
+                    <p><b>Minimum CGPA:</b> ${drive.cgpa}</p>
+
+                    <p><b>Application Deadline:</b> ${drive.deadline}</p>
+
+                    <button onclick="deleteDrive(${drive.id})">
+                        Delete Drive
+                    </button>
+
+                </div>
+            `;
+
+        });
+
+    } catch (error) {
+
+        console.error("Drive loading error:", error);
+
+        list.innerHTML = "<p>Unable to connect to server.</p>";
+
+    }
+}
+
+async function deleteDrive(id) {
+
+    if (!confirm("Are you sure you want to delete this placement drive?")) {
+        return;
+    }
+
+    try {
+
+        const response = await fetch(
+            `http://localhost:3000/api/drives/${id}`,
+            {
+                method: "DELETE"
+            }
+        );
+
+        const result = await response.json();
+
+        if (result.status === "success") {
+            alert("Placement Drive Deleted Successfully!");
+            displayDrives();
+        } else {
+            alert(result.message);
+        }
+
+    } catch (error) {
+
+        console.error("Drive deletion error:", error);
+        alert("Unable to connect to server.");
+
+    }
+}
+async function displayNotifications() {
+
+    const list = document.getElementById("notificationList");
+
+    if (!list) return;
+
+    list.innerHTML = "<p>Loading notifications...</p>";
+
+    try {
+
+        const response = await fetch(
+            "http://localhost:3000/api/notifications"
+        );
+
+        const result = await response.json();
+
+        if (result.status !== "success") {
+            list.innerHTML = "<p>Unable to load notifications.</p>";
+            return;
+        }
+
+        const notifications = result.notifications;
+
+        if (notifications.length === 0) {
+            list.innerHTML = "<p>No notifications available.</p>";
+            return;
+        }
+
+        list.innerHTML = "<h3>Published Notifications</h3>";
+
+        notifications.forEach(function(notification) {
+
+            list.innerHTML += `
+                <div class="card">
+
+                    <h3>${notification.title}</h3>
+
+                    <p>${notification.message}</p>
+
+                    <p><b>Date:</b>
+                        ${new Date(notification.created_at).toLocaleDateString()}
+                    </p>
+
+                    <button onclick="deleteNotification(${notification.id})">
+                        Delete Notification
+                    </button>
+
+                </div>
+            `;
+        });
+
+    } catch (error) {
+
+        console.error(error);
+
+        list.innerHTML = "<p>Unable to connect to server.</p>";
+
+    }
+}
+
+async function searchStudent() {
+
+    const search = document.getElementById("studentSearch").value.trim();
+
+    const result = document.getElementById("studentSearchResult");
+
+    result.innerHTML = "<p>Searching students...</p>";
+
+    try {
+
+        const response = await fetch(
+            `http://localhost:3000/api/students?search=${encodeURIComponent(search)}`
+        );
+
+        const data = await response.json();
+
+        if (data.status !== "success") {
+            result.innerHTML = "<p>Unable to fetch students.</p>";
+            return;
+        }
+
+        const students = data.students;
+
+        if (students.length === 0) {
+            result.innerHTML = "<p>No students found.</p>";
+            return;
+        }
+
+        result.innerHTML = `
+            <h3>Registered Students</h3>
+
+            ${students.map(student => `
+
+                <div class="card">
+
+                    <h3>${student.full_name}</h3>
+
+                    <p><b>USN:</b> ${student.usn}</p>
+
+                    <p><b>Email:</b> ${student.email}</p>
+
+                    <p><b>Phone:</b> ${student.phone || "Not provided"}</p>
+
+                    <p><b>Branch:</b> ${student.branch}</p>
+
+                    <p><b>Semester:</b> ${student.semester}</p>
+
+                    <p><b>Section:</b> ${student.section || "Not provided"}</p>
+                    <p><b>CGPA:</b> ${student.cgpa ?? "Not updated"}</p>
+
+<p><b>SGPA:</b> ${student.sgpa ?? "Not updated"}</p>
+
+                </div>
+
+            `).join("")}
+        `;
+
+    } catch (error) {
+
+        console.error("Student search error:", error);
+
+        result.innerHTML = "<p>Unable to connect to server.</p>";
+
+    }
+}
+async function deleteNotification(id) {
+
+    if (!confirm("Are you sure you want to delete this notification?")) {
+        return;
+    }
+
+    try {
+
+        const response = await fetch(
+            `http://localhost:3000/api/notifications/${id}`,
+            {
+                method: "DELETE"
+            }
+        );
+
+        const result = await response.json();
+
+        if (result.status === "success") {
+
+            alert("Notification deleted successfully!");
+
+            displayNotifications();
+
+        } else {
+
+            alert(result.message);
+
+        }
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert("Unable to connect to server.");
+
+    }
+}
+async function addNotification() {
+
+    const title = document.getElementById("notificationTitle").value.trim();
+
+    const message = document.getElementById("notificationMessage").value.trim();
+
+    if (!title || !message) {
+        alert("Please enter notification title and message.");
+        return;
+    }
+
+    try {
+
+        const response = await fetch(
+            "http://localhost:3000/api/notifications",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    title: title,
+                    message: message
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        if (result.status === "success") {
+
+            alert("Notification published successfully!");
+
+            document.getElementById("notificationTitle").value = "";
+            document.getElementById("notificationMessage").value = "";
+
+            displayNotifications();
+
+        } else {
+
+            alert(result.message);
+
+        }
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert("Unable to connect to server.");
+
+    }
+}
+function loadStudentResume() {
+
+    const result = document.getElementById("resumeResult");
+
+    const request = indexedDB.open("APSCareerHub");
+
+    request.onsuccess = function(event) {
+
+        const db = event.target.result;
+
+        if (!db.objectStoreNames.contains("resumes")) {
+            result.innerHTML = "<p>Resume storage not found.</p>";
+            return;
+        }
+
+        const transaction = db.transaction("resumes", "readonly");
+
+        const store = transaction.objectStore("resumes");
+
+        const getRequest = store.get("studentResume");
+
+        getRequest.onsuccess = function() {
+
+            const resume = getRequest.result;
+
+            if (!resume) {
+                result.innerHTML = "<p>No uploaded resume found.</p>";
+                return;
+            }
+
+            let file = resume;
+
+            if (!(resume instanceof Blob)) {
+                file = resume.file || resume.data || resume.resume;
+            }
+
+            if (!(file instanceof Blob)) {
+                result.innerHTML = "<p>Resume file format needs checking.</p>";
+                return;
+            }
+
+            const url = URL.createObjectURL(file);
+
+            result.innerHTML = `
+                <p><b>Resume:</b> Uploaded successfully</p>
+
+                <button onclick="window.open('${url}', '_blank')">
+                    View Resume
+                </button>
+
+                <a href="${url}" download="Student_Resume.pdf">
+                    <button>Download Resume</button>
+                </a>
+            `;
+        };
+
+        getRequest.onerror = function() {
+            result.innerHTML = "<p>Unable to retrieve resume.</p>";
+        };
+    };
+
+    request.onerror = function() {
+        result.innerHTML = "<p>Unable to open resume storage.</p>";
+    };
+}
+function logout() {
+    window.location.href = "officer-login.html";
+}
+
+</script>
+
+</body>
+</html>

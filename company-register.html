@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Registration | APS CAREER HUB</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #102a43, #176b87);
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 430px;
+            background: white;
+            padding: 35px;
+            border-radius: 14px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        h2 {
+            text-align: center;
+            color: #12344d;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin: 14px 0 6px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 7px;
+            font-size: 15px;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #176b87;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 22px;
+            padding: 13px;
+            border: none;
+            border-radius: 7px;
+            background: #176b87;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #104d63;
+        }
+
+        #message {
+            text-align: center;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        .links {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+
+        a {
+            color: #176b87;
+            text-decoration: none;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h2>Company Registration</h2>
+
+        <p class="subtitle">Join APS CAREER HUB and recruit talented students.</p>
+
+        <form id="registerForm">
+
+            <label>Company Name</label>
+            <input type="text" id="company_name" required>
+
+            <label>Company Email</label>
+            <input type="email" id="email" required>
+
+            <label>Password</label>
+            <input type="password" id="password" minlength="8" required>
+
+            <label>Confirm Password</label>
+            <input type="password" id="confirm_password" minlength="8" required>
+
+            <button type="submit">Register Company</button>
+
+        </form>
+
+        <p id="message"></p>
+
+        <div class="links">
+            Already registered?
+            <a href="company-login.html">Company Login</a>
+        </div>
+
+        <div class="links">
+            <a href="index.html">Back to Home</a>
+        </div>
+
+    </div>
+
+    <script>
+        document.getElementById("registerForm").addEventListener("submit", async function(event) {
+
+            event.preventDefault();
+
+            const company_name = document.getElementById("company_name").value.trim();
+            const email = document.getElementById("email").value.trim();
+            const password = document.getElementById("password").value;
+            const confirm_password = document.getElementById("confirm_password").value;
+
+            const message = document.getElementById("message");
+
+            if (password !== confirm_password) {
+                message.style.color = "red";
+                message.textContent = "Passwords do not match.";
+                return;
+            }
+
+            try {
+
+                const response = await fetch("http://localhost:3000/api/company/register", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        company_name,
+                        email,
+                        password
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    message.style.color = "green";
+                    message.textContent = data.message;
+
+                    document.getElementById("registerForm").reset();
+
+                    setTimeout(() => {
+                        window.location.href = "company-login.html";
+                    }, 1500);
+
+                } else {
+                    message.style.color = "red";
+                    message.textContent = data.message;
+                }
+
+            } catch (error) {
+                message.style.color = "red";
+                message.textContent = "Unable to connect to server.";
+            }
+
+        });
+    </script>
+
+</body>
+</html>

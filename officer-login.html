@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Placement Officer Login - APS CAREER HUB</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef2f7;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .login-box {
+            background: white;
+            padding: 35px;
+            width: 350px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+            text-align: center;
+        }
+
+        h2 {
+            color: #123c69;
+        }
+
+        input {
+            width: 90%;
+            padding: 12px;
+            margin: 12px 0;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        button {
+            width: 98%;
+            padding: 12px;
+            background: #123c69;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="login-box">
+
+        <h2>APS CAREER HUB</h2>
+        <h3>Placement Officer Login</h3>
+
+        <form onsubmit="officerLogin(event)">
+
+            <input type="text" id="officerID"
+                   placeholder="Officer ID" required>
+
+            <input type="password" id="officerPassword"
+                   placeholder="Password" required>
+
+            <button type="submit">Login</button>
+
+        </form>
+
+    </div>
+
+    <script>
+        function officerLogin(event) {
+
+            event.preventDefault();
+
+            const id = document.getElementById("officerID").value;
+            const password = document.getElementById("officerPassword").value;
+
+            if (id === "APSADMIN" && password === "APS@123") {
+
+                alert("Login Successful!");
+
+                window.location.href = "officer-dashboard.html";
+
+            } else {
+
+                alert("Invalid Officer ID or Password!");
+
+            }
+        }
+    </script>
+
+</body>
+</html>

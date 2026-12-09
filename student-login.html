@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Login | APS Career Hub</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <section class="registration">
+
+        <h2>Student Login</h2>
+        <p>APS College of Engineering</p>
+
+        <form id="loginForm">
+
+            <input
+                type="text"
+                id="usn"
+                placeholder="Enter Your USN"
+                required
+            >
+
+            <input
+                type="password"
+                id="password"
+                placeholder="Enter Your Password"
+                required
+            >
+
+            <button type="submit">Login</button>
+
+        </form>
+
+        <p>New Student?
+            <a href="register.html">Register Here</a>
+        </p>
+
+    </section>
+
+   <script>
+document.getElementById("loginForm")
+.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const usn = document.getElementById("usn").value.trim();
+    const password = document.getElementById("password").value;
+
+    try {
+
+        const response = await fetch(
+            "http://localhost:3000/api/login",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    usn: usn,
+                    password: password
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        if (response.ok) {
+            localStorage.setItem(
+    "loggedInStudent",
+    JSON.stringify({
+        id: result.student.id,
+        full_name: result.student.full_name,
+        usn: result.student.usn,
+        email: result.student.email,
+        phone: result.student.phone,
+        branch: result.student.branch,
+        semester: result.student.semester,
+        section: result.student.section
+    })
+);
+
+            alert("Login successful! Welcome " + result.student.full_name);
+
+            window.location.href = "student-dashboard.html";
+
+        } else {
+
+            alert(result.message);
+
+        }
+
+    } catch (error) {
+
+        alert("Unable to connect to APS CAREER HUB server.");
+        console.error(error);
+
+    }
+
+});
+</script>
+</body>
+</html>

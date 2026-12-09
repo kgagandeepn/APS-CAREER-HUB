@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Student Dashboard | APS Career Hub</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <div class="logo">
+            APS <span>CAREER HUB</span>
+        </div>
+
+        <button onclick="logout()">Logout</button>
+    </header>
+
+    <section class="dashboard">
+
+        <h1>Welcome to Student Dashboard</h1>
+
+        <p>Manage your academic and placement information.</p>
+
+        <div class="dashboard-cards">
+
+            <div class="dash-card">
+                <h3>My Profile</h3>
+                <p>View and update personal details.</p>
+                <button onclick="showSection('profile')">Open Profile</button>
+            </div>
+
+            <div class="dash-card">
+                <h3>Academic Details</h3>
+                <p>View your academic performance.</p>
+                <button onclick="showSection('academic')">
+                   Open Academic Details
+                </button>
+            </div>
+
+            <div class="dash-card">
+                <h3>Technical Skills</h3>
+                <p>Manage your programming skills.</p>
+                <button onclick="showSection('skills')">
+                  Open Technical Skills
+                </button>
+            </div>
+
+            <div class="dash-card">
+                <h3>Resume</h3>
+                <p>Upload your latest resume.</p>
+                <button onclick="showSection('resume')">Upload Resume</button>
+            </div>
+
+            <div class="dash-card">
+                <h3>Companies</h3>
+                <p>Explore recruiting companies.</p>
+                <button onclick="showSection('companies')">View Companies</button>
+            </div>
+
+            <div class="dash-card">
+                <h3>Notifications</h3>
+                <p>Check placement announcements.</p>
+                <button onclick="showSection('notifications')">
+                  View Notifications
+                </button>
+            </div>
+            <div class="dash-card">
+    <h3>Change Password</h3>
+    <p>Update your account password securely.</p>
+    <button onclick="showSection('changePassword')">
+        Change Password
+    </button>
+</div>
+
+        </div>
+
+        <div class="dash-card">
+    <h3>My Application Status</h3>
+    <p>Track your placement applications.</p>
+    <button onclick="showSection('applicationStatus')">
+        Check Application Status
+    </button>
+</div>
+        <div id="dashboard-content" class="dashboard-content">
+            <h2>Welcome, Student!</h2>
+            <p>Select any section to explore your dashboard.</p>
+        </div>
+
+    </section>
+
+    <script>
+    const loggedInStudent = JSON.parse(
+    localStorage.getItem("loggedInStudent") || "null"
+);
+
+if (!loggedInStudent) {
+    alert("Please log in first.");
+    window.location.href = "student-login.html";
+} else {
+    document.querySelector(".dashboard h1").textContent =
+        "Welcome, " + loggedInStudent.full_name + "!";
+
+    document.querySelector(".dashboard > p").textContent =
+        "USN: " + loggedInStudent.usn +
+        " | Department: " + loggedInStudent.branch +
+        " | Semester: " + loggedInStudent.semester;
+}
+    function showSection(section) {
+
+    const content = document.getElementById("dashboard-content");
+if (section === "profile") {
+
+    content.innerHTML = `
+        <h2>My Profile</h2>
+
+        <div class="academic-card">
+
+            <form id="profileForm">
+
+                <label>Full Name</label>
+                <input type="text" id="profileName"
+                    value="${loggedInStudent.full_name || ''}" required>
+
+                <br><br>
+
+                <label>USN</label>
+                <input type="text"
+                    value="${loggedInStudent.usn || ''}" readonly>
+
+                <br><br>
+
+                <label>Email</label>
+                <input type="email" id="profileEmail"
+                    value="${loggedInStudent.email || ''}" required>
+
+                <br><br>
+
+                <label>Phone Number</label>
+                <input type="text" id="profilePhone"
+                    value="${loggedInStudent.phone || ''}" required>
+
+                <br><br>
+
+                <label>Branch</label>
+                <input type="text" id="profileBranch"
+                    value="${loggedInStudent.branch || ''}" required>
+
+                <br><br>
+
+                <label>Semester</label>
+                <input type="number" id="profileSemester"
+                    value="${loggedInStudent.semester || ''}"
+                    min="1" max="8" required>
+
+                <br><br>
+
+                <label>Section</label>
+                <input type="text" id="profileSection"
+                    value="${loggedInStudent.section || ''}" required>
+
+                <br><br>
+
+                <p><strong>College:</strong>
+                APS College of Engineering</p>
+
+                <button type="submit">Update Profile</button>
+
+                <p id="profileMessage"></p>
+
+            </form>
+
+        </div>
+    `;
+        document.getElementById("profileForm")
+        .addEventListener("submit", async function(event) {
+
+            event.preventDefault();
+
+            const updatedProfile = {
+                full_name: document.getElementById("profileName").value,
+                email: document.getElementById("profileEmail").value,
+                phone: document.getElementById("profilePhone").value,
+                branch: document.getElementById("profileBranch").value,
+                semester: document.getElementById("profileSemester").value,
+                section: document.getElementById("profileSection").value
+            };
+
+            const message = document.getElementById("profileMessage");
+
+            try {
+
+                const response = await fetch(
+                    `http://localhost:3000/api/profile/${loggedInStudent.id}`,
+                    {
+                        method: "PUT",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(updatedProfile)
+                    }
+                );
+
+                const result = await response.json();
+
+                message.textContent = result.message;
+
+                if (result.status === "success") {
+
+                    Object.assign(loggedInStudent, updatedProfile);
+
+                    localStorage.setItem(
+                        "loggedInStudent",
+                        JSON.stringify(loggedInStudent)
+                    );
+
+                }
+
+            } catch (error) {
+
+                console.error("Profile update error:", error);
+                message.textContent = "Unable to connect to server.";
+
+            }
+
+        });
+
+}
+else if (section === "changePassword") {
+
+    content.innerHTML = `
+        <h2>Change Password</h2>
+
+        <div class="academic-card">
+
+            <form id="changePasswordForm">
+
+                <label>Current Password</label>
+                <input type="password" id="currentPassword" required>
+
+                <br><br>
+
+                <label>New Password</label>
+                <input type="password" id="newPassword" required>
+
+                <br><br>
+
+                <label>Confirm New Password</label>
+                <input type="password" id="confirmPassword" required>
+
+                <br><br>
+
+                <button type="submit">Update Password</button>
+
+                <p id="passwordMessage"></p>
+
+            </form>
+
+        </div>
+    `;
+        document.getElementById("changePasswordForm").addEventListener("submit", async function(e) {
+
+        e.preventDefault();
+
+        const currentPassword = document.getElementById("currentPassword").value;
+        const newPassword = document.getElementById("newPassword").value;
+        const confirmPassword = document.getElementById("confirmPassword").value;
+        const message = document.getElementById("passwordMessage");
+
+        if (newPassword !== confirmPassword) {
+            message.textContent = "New passwords do not match.";
+            return;
+        }
+
+        try {
+
+            const response = await fetch(
+                `http://localhost:3000/api/change-password/${loggedInStudent.id}`,
+                {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        currentPassword,
+                        newPassword
+                    })
+                }
+            );
+
+            const result = await response.json();
+
+            message.textContent = result.message;
+
+            if (result.status === "success") {
+                document.getElementById("changePasswordForm").reset();
+            }
+
+        } catch (error) {
+
+            message.textContent = "Unable to connect to server.";
+
+        }
+
+    });
+}
+else if (section === "skills") {
+
+    content.innerHTML = `
+        <h2>Technical Skills</h2>
+
+        <div class="academic-card">
+
+            <p><strong>Student Name:</strong>
+            ${loggedInStudent.full_name}</p>
+
+            <p><strong>USN:</strong>
+            ${loggedInStudent.usn}</p>
+
+            <hr>
+
+            <h3>Manage Your Skills</h3>
+
+            <label>Enter Technical Skills</label>
+
+            <textarea id="technicalSkills"
+                rows="5"
+                placeholder="Example: C, Java, Python, HTML, CSS">
+            </textarea>
+
+            <p>Separate each skill using a comma.</p>
+
+            <button type="button" id="saveSkills">
+                Save Technical Skills
+            </button>
+
+            <p id="skillsMessage"></p>
+
+        </div>
+    `;
+
+    // Fetch saved skills from MySQL
+    fetch(`http://localhost:3000/api/skills/${loggedInStudent.id}`)
+        .then(response => response.json())
+        .then(result => {
+
+            if (result.status === "success") {
+
+                document.getElementById("technicalSkills").value =
+                    result.skills.join(", ");
+            }
+
+        })
+        .catch(error => {
+            console.error("Skills fetch error:", error);
+        });
+
+    // Save skills to MySQL
+    document.getElementById("saveSkills")
+        .addEventListener("click", async function() {
+
+            const skills = document.getElementById("technicalSkills")
+                .value
+                .split(",")
+                .map(skill => skill.trim())
+                .filter(skill => skill !== "");
+
+            try {
+
+                const response = await fetch(
+                    "http://localhost:3000/api/skills",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            student_id: loggedInStudent.id,
+                            skills: skills
+                        })
+                    }
+                );
+
+                const result = await response.json();
+
+                document.getElementById("skillsMessage")
+                    .textContent = result.message;
+
+            } catch (error) {
+
+                document.getElementById("skillsMessage")
+                    .textContent = "Unable to connect to server.";
+
+            }
+
+        });
+}
+else if (section === "resume") {
+
+    content.innerHTML = `
+        <h2>My Resume</h2>
+
+        <div class="academic-card">
+
+            <h3>Upload Your Resume</h3>
+
+            <p>Only PDF files are allowed (Maximum 5 MB).</p>
+
+            <input type="file" id="resumeFile" accept=".pdf">
+
+            <br><br>
+
+            <button type="button" id="uploadResume">
+                Upload Resume
+            </button>
+
+            <p id="resumeMessage"></p>
+
+            <hr>
+
+            <h3>Current Resume</h3>
+
+            <div id="resumeDetails">
+    Loading resume details...
+</div>
+
+<br>
+
+<button type="button" id="viewResume" style="display:none;">
+    View Resume
+</button>
+
+<button type="button" id="downloadResume" style="display:none;">
+    Download Resume
+</button>
+        </div>
+    `;
+
+    fetch(`http://localhost:3000/api/resume/${loggedInStudent.id}`)
+        .then(response => response.json())
+        .then(result => {
+
+            const details = document.getElementById("resumeDetails");
+
+            if (result.status === "success" && result.resume) {
+                details.innerHTML = `
+                    <p><b>File:</b> ${result.resume.file_name}</p>
+                    <p><b>Uploaded:</b>
+                    ${new Date(result.resume.uploaded_at).toLocaleDateString()}</p>
+                `;
+                    document.getElementById("viewResume").style.display = "inline-block";
+    document.getElementById("downloadResume").style.display = "inline-block";
+
+    document.getElementById("viewResume").onclick = function() {
+        window.open(
+            `http://localhost:3000/api/resume/file/${loggedInStudent.id}`,
+            "_blank"
+        );
+    };
+
+    document.getElementById("downloadResume").onclick = function() {
+        window.location.href =
+            `http://localhost:3000/api/resume/file/${loggedInStudent.id}?download=1`;
+    };
+            } else {
+                details.textContent = "No resume uploaded yet.";
+            }
+
+        })
+        .catch(error => {
+            console.error("Resume fetch error:", error);
+            document.getElementById("resumeDetails").textContent =
+                "Unable to load resume details.";
+        });
+
+    document.getElementById("uploadResume")
+        .addEventListener("click", async function() {
+
+            const file = document.getElementById("resumeFile").files[0];
+            const message = document.getElementById("resumeMessage");
+
+            if (!file) {
+                message.textContent = "Please select a PDF file.";
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("resume", file);
+            formData.append("student_id", loggedInStudent.id);
+
+            try {
+
+                const response = await fetch(
+                    "http://localhost:3000/api/resume",
+                    {
+                        method: "POST",
+                        body: formData
+                    }
+                );
+
+                const result = await response.json();
+
+                message.textContent = result.message;
+
+                if (result.status === "success") {
+                    showSection("resume");
+                }
+
+            } catch (error) {
+
+                console.error("Resume upload error:", error);
+                message.textContent = "Unable to connect to server.";
+
+            }
+
+        });
+
+}
+else if (section === "applicationStatus") {
+
+    content.innerHTML = `
+        <h2>My Application Status</h2>
+        <p>Loading your applications...</p>
+    `;
+
+    fetch(`http://localhost:3000/api/applications/student/${loggedInStudent.id}`)
+        .then(response => response.json())
+        .then(result => {
+
+            if (result.status !== "success") {
+                content.innerHTML = `
+                    <h2>My Application Status</h2>
+                    <p>Unable to load applications.</p>
+                `;
+                return;
+            }
+
+            const applications = result.applications;
+            console.log("Student Applications:", applications);
+            console.log("First Application:", JSON.stringify(applications[0], null, 2));
+
+            if (applications.length === 0) {
+
+                content.innerHTML = `
+                    <h2>My Application Status</h2>
+                    <p>You have not applied for any placement drives yet.</p>
+                `;
+
+            } else {
+
+                content.innerHTML = `
+                    <h2>My Application Status</h2>
+
+                    ${applications.map(function(app) {
+
+                        return `
+                            <div class="notification-card">
+
+                                <h3>${app.company}</h3>
+
+                                <p><b>Job Role:</b> ${app.job_role}</p>
+
+                                <p><b>Application Date:</b>
+                                    ${new Date(app.applied_at).toLocaleDateString()}
+                                </p>
+
+                                <p><b>Status:</b> ${app.application_status}</p>
+
+                            </div>
+                        `;
+
+                    }).join("")}
+                `;
+            }
+
+        })
+        .catch(error => {
+
+            console.error("Application status error:", error);
+
+            content.innerHTML = `
+                <h2>My Application Status</h2>
+                <p>Unable to connect to server.</p>
+            `;
+
+        });
+}
+else if (section === "companies") {
+
+    content.innerHTML = `
+        <h2>Available Placement Drives</h2>
+        <p>Loading placement opportunities...</p>
+    `;
+
+    fetch("http://localhost:3000/api/drives")
+        .then(response => response.json())
+        .then(result => {
+
+            if (result.status !== "success") {
+                content.innerHTML = `
+                    <h2>Available Placement Drives</h2>
+                    <p>Unable to load placement drives.</p>
+                `;
+                return;
+            }
+
+            const drives = result.drives;
+
+            if (drives.length === 0) {
+
+                content.innerHTML = `
+                    <h2>Available Placement Drives</h2>
+                    <p>No placement drives available currently.</p>
+                `;
+
+            } else {
+
+                content.innerHTML = `
+                    <h2>Available Placement Drives</h2>
+
+                    <p>Explore recruitment opportunities announced by the Placement Cell.</p>
+
+                    ${drives.map(function(drive) {
+
+                        return `
+                            <div class="company-card">
+
+                                <h3>${drive.company}</h3>
+
+                                <p><b>Job Role:</b> ${drive.role}</p>
+
+                                <p><b>Description:</b> ${drive.description}</p>
+
+                                <p><b>Minimum CGPA:</b> ${drive.cgpa}</p>
+
+                                <p><b>Application Deadline:</b> ${drive.deadline}</p>
+
+                                <button onclick="applyForDrive(${drive.id})">
+                                    Apply Now
+                                </button>
+
+                            </div>
+                        `;
+
+                    }).join("")}
+                `;
+            }
+
+        })
+        .catch(error => {
+
+            console.error("Placement drive loading error:", error);
+
+            content.innerHTML = `
+                <h2>Available Placement Drives</h2>
+                <p>Unable to connect to server.</p>
+            `;
+
+        });
+}
+else if (section === "notifications") {
+
+    content.innerHTML = `
+        <h2>College Notifications</h2>
+        <p>Loading notifications...</p>
+    `;
+
+    fetch("http://localhost:3000/api/notifications")
+        .then(response => response.json())
+        .then(result => {
+
+            if (result.status !== "success") {
+
+                content.innerHTML = `
+                    <h2>College Notifications</h2>
+                    <p>Unable to load notifications.</p>
+                `;
+
+                return;
+            }
+
+            const notifications = result.notifications;
+
+            if (notifications.length === 0) {
+
+                content.innerHTML = `
+                    <h2>College Notifications</h2>
+                    <p>No new notifications available.</p>
+                `;
+
+            } else {
+
+                content.innerHTML = `
+                    <h2>College Notifications</h2>
+
+                    ${notifications.map(function(notification) {
+
+                        return `
+                            <div class="notification-card">
+
+                                <h3>${notification.title}</h3>
+
+                                <p>${notification.message}</p>
+
+                                <small>
+                                    Published:
+                                    ${new Date(notification.created_at).toLocaleDateString()}
+                                </small>
+
+                            </div>
+                        `;
+
+                    }).join("")}
+                `;
+            }
+
+        })
+        .catch(error => {
+
+            console.error("Notification loading error:", error);
+
+            content.innerHTML = `
+                <h2>College Notifications</h2>
+                <p>Unable to connect to server.</p>
+            `;
+
+        });
+}
+
+else if (section === "applicationStatus") {
+
+    if (!loggedInStudent || !loggedInStudent.id) {
+        content.innerHTML = `
+            <h2>My Application Status</h2>
+            <p>Please log in again.</p>
+        `;
+        return;
+    }
+
+    content.innerHTML = `
+        <h2>My Application Status</h2>
+        <p>Loading applications...</p>
+    `;
+
+    fetch(`http://localhost:3000/api/applications/student/${loggedInStudent.id}`)
+        .then(response => response.json())
+        .then(result => {
+
+            if (result.status !== "success") {
+                content.innerHTML = `
+                    <h2>My Application Status</h2>
+                    <p>Unable to load applications.</p>
+                `;
+                return;
+            }
+
+            const applications = result.applications;
+
+            if (applications.length === 0) {
+                content.innerHTML = `
+                    <h2>My Application Status</h2>
+                    <p>You have not applied for any placement drives yet.</p>
+                `;
+                return;
+            }
+
+            content.innerHTML = `
+                <h2>My Application Status</h2>
+
+                ${applications.map(app => `
+                    <div class="notification-card">
+
+                        <h3>${app.company_name}</h3>
+
+                        <p><b>Job Role:</b> ${app.job_role}</p>
+
+                        <p><b>Application Date:</b>
+                            ${new Date(app.applied_at).toLocaleDateString()}
+                        </p>
+
+                        <p><b>Status:</b> ${app.application_status}</p>
+
+                    </div>
+                `).join("")}
+            `;
+
+        })
+        .catch(error => {
+
+            console.error("Application status error:", error);
+
+            content.innerHTML = `
+                <h2>My Application Status</h2>
+                <p>Unable to connect to server.</p>
+            `;
+
+        });
+   }
+}
+async function applyForDrive(driveId) {
+
+    if (!loggedInStudent || !loggedInStudent.id) {
+        alert("Please log in again.");
+        return;
+    }
+
+    try {
+
+        const response = await fetch(
+            "http://localhost:3000/api/applications",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    student_id: loggedInStudent.id,
+                    drive_id: Number(driveId)
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        if (result.status === "success") {
+            alert("Application submitted successfully!");
+        } else {
+            alert(result.message);
+        }
+
+    } catch (error) {
+
+        console.error("Application submission error:", error);
+        alert("Unable to connect to server.");
+
+    }
+}
+function logout() {
+
+    localStorage.removeItem("loggedInStudent");
+
+    window.location.href = "student-login.html";
+
+}
+</script>
+
+</body>
+
+</html>
