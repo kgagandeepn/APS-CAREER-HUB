@@ -1,16 +1,22 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Placement Officer Login - APS CAREER HUB</title>
 
     <style>
-        body {
+        * {
+            box-sizing: border-box;
             font-family: Arial, sans-serif;
+        }
+
+        body {
             background: #eef2f7;
             display: flex;
             justify-content: center;
             align-items: center;
-            height: 100vh;
+            min-height: 100vh;
             margin: 0;
         }
 
@@ -28,7 +34,7 @@
         }
 
         input {
-            width: 90%;
+            width: 100%;
             padding: 12px;
             margin: 12px 0;
             border: 1px solid #ccc;
@@ -36,13 +42,24 @@
         }
 
         button {
-            width: 98%;
+            width: 100%;
             padding: 12px;
             background: #123c69;
             color: white;
             border: none;
             border-radius: 6px;
             cursor: pointer;
+        }
+
+        button:disabled {
+            background: #777;
+            cursor: not-allowed;
+        }
+
+        #message {
+            margin-top: 15px;
+            font-size: 14px;
+            overflow-wrap: anywhere;
         }
     </style>
 </head>
@@ -54,40 +71,115 @@
         <h2>APS CAREER HUB</h2>
         <h3>Placement Officer Login</h3>
 
-        <form onsubmit="officerLogin(event)">
+        <form id="officerLoginForm">
 
-            <input type="text" id="officerID"
-                   placeholder="Officer ID" required>
+            <input
+                type="text"
+                id="officerID"
+                placeholder="Officer ID"
+                autocomplete="username"
+                required
+            >
 
-            <input type="password" id="officerPassword"
-                   placeholder="Password" required>
+            <input
+                type="password"
+                id="officerPassword"
+                placeholder="Password"
+                autocomplete="current-password"
+                required
+            >
 
-            <button type="submit">Login</button>
+            <button type="submit" id="loginButton">
+                Login
+            </button>
 
         </form>
+
+        <p id="message"></p>
 
     </div>
 
     <script>
-        function officerLogin(event) {
+        const API_URL = "http://localhost:3000";
 
-            event.preventDefault();
+        document.getElementById("officerLoginForm")
+            .addEventListener("submit", async function(event) {
 
-            const id = document.getElementById("officerID").value;
-            const password = document.getElementById("officerPassword").value;
+                event.preventDefault();
 
-            if (id === "APSADMIN" && password === "APS@123") {
+                const id = document.getElementById("officerID").value.trim();
+                const password = document.getElementById("officerPassword").value;
 
-                alert("Login Successful!");
+                const button = document.getElementById("loginButton");
+                const message = document.getElementById("message");
 
-                window.location.href = "officer-dashboard.html";
+                button.disabled = true;
+                button.textContent = "Logging in...";
+                message.textContent = "";
 
-            } else {
+                try {
 
-                alert("Invalid Officer ID or Password!");
+                    const response = await fetch(
+                        `${API_URL}/api/officer/login`,
+                        {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify({
+                                id: id,
+                                password: password
+                            })
+                        }
+                    );
 
-            }
-        }
+                    const responseText = await response.text();
+
+                    let data;
+
+                    try {
+                        data = JSON.parse(responseText);
+                    } catch {
+                        throw new Error(
+                            "Server returned an invalid response: " +
+                            responseText.substring(0, 150)
+                        );
+                    }
+
+                    if (!response.ok) {
+                        throw new Error(
+                            data.message || "Login failed. Please try again."
+                        );
+                    }
+
+                    if (!data.token) {
+                        throw new Error(
+                            data.message || "Login token was not received."
+                        );
+                    }
+
+                    sessionStorage.setItem("officerToken", data.token);
+
+                    message.style.color = "green";
+                    message.textContent = "Login successful! Redirecting...";
+
+                    window.location.href = "officer-dashboard.html";
+
+                } catch (error) {
+
+                    console.error("Officer Login Error:", error);
+
+                    message.style.color = "red";
+                    message.textContent = error.message;
+
+                } finally {
+
+                    button.disabled = false;
+                    button.textContent = "Login";
+
+                }
+
+            });
     </script>
 
 </body>

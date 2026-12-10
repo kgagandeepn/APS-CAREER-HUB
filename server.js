@@ -5,10 +5,107 @@ const cors = require("cors");
 const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
-const app = express();
+const crypto = require("crypto");
 
-const PORT = 3000;
-// Resume Upload Configuration
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// ==========================================
+// MIDDLEWARE
+// ==========================================
+
+app.use(express.json());
+
+app.use(cors({
+    origin: "http://127.0.0.1:5500",
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"]
+}));
+
+// ==========================================
+// VERIFY OFFICER AUTHENTICATION
+// ==========================================
+
+function verifyOfficer(req, res, next) {
+
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+        return res.status(401).json({
+            status: "error",
+            message: "Officer authentication required."
+        });
+    }
+
+    if (!process.env.OFFICER_TOKEN_SECRET) {
+        return res.status(500).json({
+            status: "error",
+            message: "Officer authentication is not configured."
+        });
+    }
+
+    const token = authHeader.split(" ")[1];
+    const parts = token.split(".");
+
+    if (parts.length !== 2) {
+        return res.status(401).json({
+            status: "error",
+            message: "Invalid authentication token."
+        });
+    }
+
+    const [payload, signature] = parts;
+
+    const expectedSignature = crypto
+        .createHmac("sha256", process.env.OFFICER_TOKEN_SECRET)
+        .update(payload)
+        .digest("base64url");
+
+    const signatureBuffer = Buffer.from(signature);
+    const expectedBuffer = Buffer.from(expectedSignature);
+
+    if (
+        signatureBuffer.length !== expectedBuffer.length ||
+        !crypto.timingSafeEqual(signatureBuffer, expectedBuffer)
+    ) {
+        return res.status(401).json({
+            status: "error",
+            message: "Invalid authentication token."
+        });
+    }
+
+    try {
+
+        const data = JSON.parse(
+            Buffer.from(payload, "base64url").toString()
+        );
+
+        if (
+            data.role !== "officer" ||
+            !Number.isInteger(data.exp) ||
+            data.exp <= Math.floor(Date.now() / 1000)
+        ) {
+            return res.status(401).json({
+                status: "error",
+                message: "Session expired. Please log in again."
+            });
+        }
+
+        next();
+
+    } catch (error) {
+
+        return res.status(401).json({
+            status: "error",
+            message: "Invalid authentication token."
+        });
+
+    }
+}
+
+// ==========================================
+// RESUME UPLOAD CONFIGURATION
+// ==========================================
 
 const resumeFolder = path.join(__dirname, "uploads", "resumes");
 
@@ -17,56 +114,73 @@ if (!fs.existsSync(resumeFolder)) {
 }
 
 const storage = multer.diskStorage({
+
     destination: function (req, file, cb) {
         cb(null, resumeFolder);
     },
 
     filename: function (req, file, cb) {
-        const uniqueName = Date.now() + "-" +
+
+        const uniqueName =
+            Date.now() + "-" +
             Math.round(Math.random() * 1E9) + ".pdf";
 
         cb(null, uniqueName);
     }
+
 });
 
 const upload = multer({
+
     storage: storage,
+
     limits: {
         fileSize: 5 * 1024 * 1024
     },
+
     fileFilter: function (req, file, cb) {
+
         if (file.mimetype === "application/pdf") {
             cb(null, true);
         } else {
             cb(new Error("Only PDF files are allowed."));
         }
+
     }
+
 });
-// Middleware
-app.use(express.json());
 
-app.use(cors({
-    origin: "http://127.0.0.1:5500",
-    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type"]
-}));
+// ==========================================
+// HOME API
+// ==========================================
 
-// Home API
 app.get("/", (req, res) => {
+
     res.send("APS CAREER HUB Backend is Running Successfully!");
+
 });
 
-// Test API
+// ==========================================
+// HEALTH CHECK API
+// ==========================================
+
 app.get("/api/health", (req, res) => {
+
     res.json({
         status: "success",
         message: "APS CAREER HUB Backend Connected!"
     });
+
 });
 
-// Test MySQL Database
+// ==========================================
+// DATABASE TEST API
+// ==========================================
+
 app.get("/api/db-test", async (req, res) => {
+
     try {
+
         const [rows] = await db.query("SHOW TABLES");
 
         res.json({
@@ -76,135 +190,100 @@ app.get("/api/db-test", async (req, res) => {
         });
 
     } catch (error) {
+
         res.status(500).json({
             status: "error",
             message: error.message
         });
-    }
-});
-// Student Registration API
-app.post("/api/register", async (req, res) => {
-    try {
-        const {
-            full_name,
-            usn,
-            branch,
-            semester,
-            email,
-            phone,
-            password
-        } = req.body;
 
-        if (!full_name || !usn || !branch || !semester ||
-            !email || !phone || !password) {
+    }
+
+});
+// ==========================================
+// OFFICER LOGIN
+// ==========================================
+
+app.post("/api/officer/login", async (req, res) => {
+
+    try {
+
+        const { id, password } = req.body;
+
+        if (!id || !password) {
             return res.status(400).json({
                 status: "error",
-                message: "Please fill all required fields."
+                message: "Please enter Officer ID and Password."
             });
         }
 
-        const passwordHash = await bcrypt.hash(password, 10);
-
-        await db.execute(
-            `INSERT INTO students
-            (full_name, usn, branch, semester, email, phone, password_hash)
-            VALUES (?, ?, ?, ?, ?, ?, ?)`,
-            [
-                full_name,
-                usn,
-                branch,
-                semester,
-                email,
-                phone,
-                passwordHash
-            ]
-        );
-
-        res.status(201).json({
-            status: "success",
-            message: "Student registered successfully!"
-        });
-
-    } catch (error) {
-        if (error.code === "ER_DUP_ENTRY") {
-            return res.status(409).json({
+        if (
+            !process.env.OFFICER_ID ||
+            !process.env.OFFICER_PASSWORD_HASH ||
+            !process.env.OFFICER_TOKEN_SECRET
+        ) {
+            return res.status(500).json({
                 status: "error",
-                message: "This USN or email is already registered."
+                message: "Officer login configuration is missing."
             });
         }
 
-        res.status(500).json({
-            status: "error",
-            message: "Registration failed."
-        });
-    }
-});
-// Student Login API
-app.post("/api/login", async (req, res) => {
-    try {
-        const { usn, password } = req.body;
+        const validID = id === process.env.OFFICER_ID;
 
-        if (!usn || !password) {
-            return res.status(400).json({
-                status: "error",
-                message: "Please enter USN and password."
-            });
-        }
-
-        const [rows] = await db.execute(
-"SELECT id, full_name, usn, email, phone, branch, semester, section, password_hash FROM students WHERE usn = ? LIMIT 1",            [usn]
-        );
-
-        if (rows.length === 0) {
-            return res.status(401).json({
-                status: "error",
-                message: "Student not found. Please check your USN."
-            });
-        }
-
-        const student = rows[0];
-        console.log("STUDENT DATA FROM DATABASE:", student);
-
-        const passwordMatch = await bcrypt.compare(
+        const validPassword = await bcrypt.compare(
             password,
-            student.password_hash
+            process.env.OFFICER_PASSWORD_HASH
         );
 
-        if (!passwordMatch) {
+        if (!validID || !validPassword) {
             return res.status(401).json({
                 status: "error",
-                message: "Incorrect password."
+                message: "Invalid Officer ID or Password."
             });
         }
+
+        const payload = {
+            role: "officer",
+            exp: Math.floor(Date.now() / 1000) + (8 * 60 * 60)
+        };
+
+        const encodedPayload = Buffer
+            .from(JSON.stringify(payload))
+            .toString("base64url");
+
+        const signature = crypto
+            .createHmac("sha256", process.env.OFFICER_TOKEN_SECRET)
+            .update(encodedPayload)
+            .digest("base64url");
+
+        const token = encodedPayload + "." + signature;
 
         res.json({
             status: "success",
-            message: "Login successful!",
-            student: {
-    id: student.id,
-    full_name: student.full_name,
-    usn: student.usn,
-    email: student.email,
-    phone: student.phone,
-    branch: student.branch,
-    semester: student.semester,
-    section: student.section
-}
+            message: "Officer login successful!",
+            token: token
         });
 
     } catch (error) {
-        console.error("Login error:", error);
+
+        console.error("Officer login error:", error);
 
         res.status(500).json({
             status: "error",
-            message: "Login failed. Please try again."
+            message: "Unable to process officer login."
         });
+
     }
+
 });
-// Start Server
+
+// ==========================================
 // GET ALL COMPANIES
+// ==========================================
+
 app.get("/api/companies", async (req, res) => {
+
     try {
+
         const [rows] = await db.execute(
             `SELECT id,
                     company_name AS name,
@@ -221,25 +300,34 @@ app.get("/api/companies", async (req, res) => {
         });
 
     } catch (error) {
+
         console.error("Company fetch error:", error);
 
         res.status(500).json({
             status: "error",
             message: "Unable to fetch companies."
         });
+
     }
+
 });
 
+// ==========================================
+// ADD NEW COMPANY - OFFICER ONLY
+// ==========================================
 
-// ADD NEW COMPANY
-app.post("/api/companies", async (req, res) => {
+app.post("/api/companies", verifyOfficer, async (req, res) => {
+
     try {
+
         const { name, email, role, cgpa } = req.body;
 
-        if (!name || !email || !role ||
+        if (
+            !name || !email || !role ||
             cgpa === undefined ||
-            Number(cgpa) < 0 || Number(cgpa) > 10) {
-
+            Number(cgpa) < 0 ||
+            Number(cgpa) > 10
+        ) {
             return res.status(400).json({
                 status: "error",
                 message: "Please enter valid company details."
@@ -250,7 +338,12 @@ app.post("/api/companies", async (req, res) => {
             `INSERT INTO companies
              (company_name, email, job_role, min_cgpa)
              VALUES (?, ?, ?, ?)`,
-            [name.trim(), email.trim(), role.trim(), Number(cgpa)]
+            [
+                name.trim(),
+                email.trim(),
+                role.trim(),
+                Number(cgpa)
+            ]
         );
 
         res.json({
@@ -260,19 +353,26 @@ app.post("/api/companies", async (req, res) => {
         });
 
     } catch (error) {
+
         console.error("Company save error:", error);
 
         res.status(500).json({
             status: "error",
             message: "Unable to save company."
         });
+
     }
+
 });
-console.log("COMPANY APPLICATIONS ROUTE REGISTERED");
+
+// ==========================================
 // COMPANY REGISTRATION
+// ==========================================
+
 app.post("/api/company/register", async (req, res) => {
 
     try {
+
         const { company_name, email, password } = req.body;
 
         if (!company_name || !email || !password) {
@@ -291,7 +391,7 @@ app.post("/api/company/register", async (req, res) => {
 
         const [existing] = await db.execute(
             "SELECT id FROM companies WHERE email = ?",
-            [email.trim()]
+            [email.trim().toLowerCase()]
         );
 
         if (existing.length > 0) {
@@ -328,12 +428,19 @@ app.post("/api/company/register", async (req, res) => {
             status: "error",
             message: "Unable to register company."
         });
+
     }
+
 });
+
+// ==========================================
 // COMPANY LOGIN
+// ==========================================
+
 app.post("/api/company/login", async (req, res) => {
 
     try {
+
         const { email, password } = req.body;
 
         if (!email || !password) {
@@ -344,7 +451,9 @@ app.post("/api/company/login", async (req, res) => {
         }
 
         const [companies] = await db.execute(
-            "SELECT id, company_name, email, password_hash FROM companies WHERE email = ?",
+            `SELECT id, company_name, email, password_hash
+             FROM companies
+             WHERE email = ?`,
             [email.trim().toLowerCase()]
         );
 
@@ -394,11 +503,19 @@ app.post("/api/company/login", async (req, res) => {
             status: "error",
             message: "Unable to login."
         });
+
     }
+
 });
+
+// ==========================================
 // GET ALL PLACEMENT DRIVES
+// ==========================================
+
 app.get("/api/drives", async (req, res) => {
+
     try {
+
         const [rows] = await db.execute(
             `SELECT
                 d.id,
@@ -420,20 +537,33 @@ app.get("/api/drives", async (req, res) => {
         });
 
     } catch (error) {
+
         console.error("Drive fetch error:", error);
 
         res.status(500).json({
             status: "error",
             message: "Unable to fetch placement drives."
         });
+
     }
+
 });
 
+// ==========================================
+// CREATE PLACEMENT DRIVE - OFFICER ONLY
+// ==========================================
 
-// CREATE NEW PLACEMENT DRIVE
-app.post("/api/drives", async (req, res) => {
+app.post("/api/drives", verifyOfficer, async (req, res) => {
+
     try {
-        const { company_id, role, description, cgpa, deadline } = req.body;
+
+        const {
+            company_id,
+            role,
+            description,
+            cgpa,
+            deadline
+        } = req.body;
 
         if (
             !Number.isInteger(Number(company_id)) ||
@@ -441,7 +571,8 @@ app.post("/api/drives", async (req, res) => {
             !role || !description ||
             cgpa === undefined ||
             !Number.isFinite(Number(cgpa)) ||
-            Number(cgpa) < 0 || Number(cgpa) > 10 ||
+            Number(cgpa) < 0 ||
+            Number(cgpa) > 10 ||
             !deadline
         ) {
             return res.status(400).json({
@@ -470,20 +601,34 @@ app.post("/api/drives", async (req, res) => {
         });
 
     } catch (error) {
+
         console.error("Drive creation error:", error);
 
         res.status(500).json({
             status: "error",
             message: "Unable to create placement drive."
         });
+
     }
+
 });
 
+// ==========================================
+// DELETE PLACEMENT DRIVE - OFFICER ONLY
+// ==========================================
 
-// DELETE PLACEMENT DRIVE
-app.delete("/api/drives/:id", async (req, res) => {
+app.delete("/api/drives/:id", verifyOfficer, async (req, res) => {
+
     try {
+
         const driveId = Number(req.params.id);
+
+        if (!Number.isInteger(driveId) || driveId <= 0) {
+            return res.status(400).json({
+                status: "error",
+                message: "Invalid placement drive ID."
+            });
+        }
 
         const [result] = await db.execute(
             "DELETE FROM placement_drives WHERE id = ?",
@@ -503,21 +648,32 @@ app.delete("/api/drives/:id", async (req, res) => {
         });
 
     } catch (error) {
+
         console.error("Drive deletion error:", error);
 
         res.status(500).json({
             status: "error",
             message: "Unable to delete placement drive."
         });
+
     }
+
 });
-// GET Academic Details
+
+// ==========================================
+// GET ACADEMIC DETAILS
+// ==========================================
+
 app.get("/api/academic/:studentId", async (req, res) => {
+
     try {
+
         const studentId = req.params.studentId;
 
         const [rows] = await db.execute(
-            "SELECT cgpa, sgpa FROM academic_details WHERE student_id = ?",
+            `SELECT cgpa, sgpa
+             FROM academic_details
+             WHERE student_id = ?`,
             [studentId]
         );
 
@@ -527,26 +683,38 @@ app.get("/api/academic/:studentId", async (req, res) => {
         });
 
     } catch (error) {
+
         console.error("Academic fetch error:", error);
+
         res.status(500).json({
             status: "error",
             message: "Unable to fetch academic details."
         });
+
     }
+
 });
 
-// SAVE Academic Details
+// ==========================================
+// SAVE ACADEMIC DETAILS
+// ==========================================
+
 app.post("/api/academic", async (req, res) => {
+
     try {
+
         const { student_id, cgpa, sgpa } = req.body;
 
         if (
             !Number.isInteger(Number(student_id)) ||
-            cgpa === undefined || sgpa === undefined ||
+            cgpa === undefined ||
+            sgpa === undefined ||
             !Number.isFinite(Number(cgpa)) ||
             !Number.isFinite(Number(sgpa)) ||
-            Number(cgpa) < 0 || Number(cgpa) > 10 ||
-            Number(sgpa) < 0 || Number(sgpa) > 10
+            Number(cgpa) < 0 ||
+            Number(cgpa) > 10 ||
+            Number(sgpa) < 0 ||
+            Number(sgpa) > 10
         ) {
             return res.status(400).json({
                 status: "error",
@@ -560,7 +728,11 @@ app.post("/api/academic", async (req, res) => {
              ON DUPLICATE KEY UPDATE
              cgpa = VALUES(cgpa),
              sgpa = VALUES(sgpa)`,
-            [Number(student_id), Number(cgpa), Number(sgpa)]
+            [
+                Number(student_id),
+                Number(cgpa),
+                Number(sgpa)
+            ]
         );
 
         res.json({
@@ -569,14 +741,22 @@ app.post("/api/academic", async (req, res) => {
         });
 
     } catch (error) {
+
         console.error("Academic save error:", error);
+
         res.status(500).json({
             status: "error",
             message: "Unable to save academic details."
         });
+
     }
+
 });
+
+// ==========================================
 // APPLY FOR PLACEMENT DRIVE
+// ==========================================
+
 app.post("/api/applications", async (req, res) => {
 
     try {
@@ -595,7 +775,6 @@ app.post("/api/applications", async (req, res) => {
             });
         }
 
-        // Check whether student exists
         const [students] = await db.execute(
             "SELECT id FROM students WHERE id = ?",
             [Number(student_id)]
@@ -608,7 +787,6 @@ app.post("/api/applications", async (req, res) => {
             });
         }
 
-        // Get student's CGPA
         const [academic] = await db.execute(
             "SELECT cgpa FROM academic_details WHERE student_id = ?",
             [Number(student_id)]
@@ -626,9 +804,10 @@ app.post("/api/applications", async (req, res) => {
 
         const studentCGPA = Number(academic[0].cgpa);
 
-        // Get placement drive requirement
         const [drives] = await db.execute(
-            "SELECT id, min_cgpa, application_deadline FROM placement_drives WHERE id = ?",
+            `SELECT id, min_cgpa, application_deadline
+             FROM placement_drives
+             WHERE id = ?`,
             [Number(drive_id)]
         );
 
@@ -638,40 +817,32 @@ app.post("/api/applications", async (req, res) => {
                 message: "Placement drive not found."
             });
         }
-        
 
         const requiredCGPA = Number(drives[0].min_cgpa);
 
-console.log("Student CGPA:", studentCGPA);
-console.log("Required CGPA:", requiredCGPA);
+        const deadline = new Date(drives[0].application_deadline);
 
-// Check placement application deadline FIRST
-const deadline = new Date(drives[0].application_deadline);
-console.log("Raw deadline:", drives[0].application_deadline);
-console.log("Parsed deadline:", deadline);
-console.log("Current date:", new Date());
-console.log("Deadline expired:", new Date() > deadline);
-if (new Date() > deadline) {
-    return res.status(403).json({
-        status: "error",
-        message: "Application deadline has passed. You cannot apply for this placement drive."
-    });
-}
+        if (new Date() > deadline) {
+            return res.status(403).json({
+                status: "error",
+                message: "Application deadline has passed. You cannot apply for this placement drive."
+            });
+        }
 
-// Check CGPA eligibility SECOND
-if (studentCGPA < requiredCGPA) {
-    return res.status(403).json({
-        status: "error",
-        message: `You are not eligible. Required CGPA: ${requiredCGPA}. Your CGPA: ${studentCGPA}.`
-    });
-}
+        if (studentCGPA < requiredCGPA) {
+            return res.status(403).json({
+                status: "error",
+                message: `You are not eligible. Required CGPA: ${requiredCGPA}. Your CGPA: ${studentCGPA}.`
+            });
+        }
 
-
-        // Check duplicate application
         const [existing] = await db.execute(
             `SELECT id FROM applications
              WHERE student_id = ? AND drive_id = ?`,
-            [Number(student_id), Number(drive_id)]
+            [
+                Number(student_id),
+                Number(drive_id)
+            ]
         );
 
         if (existing.length > 0) {
@@ -681,12 +852,14 @@ if (studentCGPA < requiredCGPA) {
             });
         }
 
-        // Save application in MySQL
         await db.execute(
             `INSERT INTO applications
              (student_id, drive_id, application_status)
              VALUES (?, ?, 'Shortlisted')`,
-            [Number(student_id), Number(drive_id)]
+            [
+                Number(student_id),
+                Number(drive_id)
+            ]
         );
 
         res.json({
@@ -706,7 +879,11 @@ if (studentCGPA < requiredCGPA) {
     }
 
 });
+
+// ==========================================
 // GET STUDENT APPLICATION STATUS
+// ==========================================
+
 app.get("/api/applications/student/:studentId", async (req, res) => {
 
     try {
@@ -755,8 +932,12 @@ app.get("/api/applications/student/:studentId", async (req, res) => {
     }
 
 });
-// UPDATE STUDENT APPLICATION STATUS
-app.put("/api/officer/applications/:id/status", async (req, res) => {
+
+// ==========================================
+// UPDATE APPLICATION STATUS - OFFICER ONLY
+// ==========================================
+
+app.put("/api/officer/applications/:id/status", verifyOfficer, async (req, res) => {
 
     try {
 
@@ -815,10 +996,16 @@ app.put("/api/officer/applications/:id/status", async (req, res) => {
     }
 
 });
-// GET APPLICATIONS FOR A COMPANY
+
+// ==========================================
+// GET COMPANY APPLICATIONS
+// ==========================================
+
 app.get("/api/company/applications/:companyId", async (req, res) => {
-console.log("COMPANY APPLICATIONS API CALLED");
+
     try {
+
+        console.log("COMPANY APPLICATIONS API CALLED");
 
         const companyId = Number(req.params.companyId);
 
@@ -870,8 +1057,12 @@ console.log("COMPANY APPLICATIONS API CALLED");
     }
 
 });
-// GET ALL APPLICATIONS FOR PLACEMENT OFFICER
-app.get("/api/officer/applications", async (req, res) => {
+
+// ==========================================
+// GET ALL APPLICATIONS - OFFICER ONLY
+// ==========================================
+
+app.get("/api/officer/applications", verifyOfficer, async (req, res) => {
 
     try {
 
@@ -914,8 +1105,12 @@ app.get("/api/officer/applications", async (req, res) => {
     }
 
 });
-/// GET ALL STUDENTS WITH ACADEMIC DETAILS
-app.get("/api/students", async (req, res) => {
+
+// ==========================================
+// GET ALL STUDENTS - OFFICER ONLY
+// ==========================================
+
+app.get("/api/students", verifyOfficer, async (req, res) => {
 
     try {
 
@@ -938,7 +1133,10 @@ app.get("/api/students", async (req, res) => {
              ON s.id = a.student_id
              WHERE s.full_name LIKE ? OR s.usn LIKE ?
              ORDER BY s.full_name`,
-            [`%${search}%`, `%${search}%`]
+            [
+                `%${search}%`,
+                `%${search}%`
+            ]
         );
 
         res.json({
@@ -958,7 +1156,11 @@ app.get("/api/students", async (req, res) => {
     }
 
 });
+
+// ==========================================
 // GET STUDENT TECHNICAL SKILLS
+// ==========================================
+
 app.get("/api/skills/:studentId", async (req, res) => {
 
     try {
@@ -998,7 +1200,11 @@ app.get("/api/skills/:studentId", async (req, res) => {
     }
 
 });
+
+// ==========================================
 // SAVE STUDENT TECHNICAL SKILLS
+// ==========================================
+
 app.post("/api/skills", async (req, res) => {
 
     try {
@@ -1006,7 +1212,11 @@ app.post("/api/skills", async (req, res) => {
         const studentId = Number(req.body.student_id);
         const skills = req.body.skills;
 
-        if (!Number.isInteger(studentId) || studentId <= 0 || !Array.isArray(skills)) {
+        if (
+            !Number.isInteger(studentId) ||
+            studentId <= 0 ||
+            !Array.isArray(skills)
+        ) {
             return res.status(400).json({
                 status: "error",
                 message: "Invalid student ID or skills."
@@ -1039,7 +1249,11 @@ app.post("/api/skills", async (req, res) => {
     }
 
 });
+
+// ==========================================
 // UPLOAD STUDENT RESUME
+// ==========================================
+
 app.post("/api/resume", upload.single("resume"), async (req, res) => {
 
     try {
@@ -1066,12 +1280,14 @@ app.post("/api/resume", upload.single("resume"), async (req, res) => {
         );
 
         if (student.length === 0) {
+
             fs.unlinkSync(req.file.path);
 
             return res.status(404).json({
                 status: "error",
                 message: "Student not found."
             });
+
         }
 
         await db.execute(
@@ -1081,7 +1297,11 @@ app.post("/api/resume", upload.single("resume"), async (req, res) => {
              file_name = VALUES(file_name),
              file_path = VALUES(file_path),
              uploaded_at = CURRENT_TIMESTAMP`,
-            [studentId, req.file.originalname, req.file.path]
+            [
+                studentId,
+                req.file.originalname,
+                req.file.path
+            ]
         );
 
         res.json({
@@ -1105,7 +1325,11 @@ app.post("/api/resume", upload.single("resume"), async (req, res) => {
     }
 
 });
+
+// ==========================================
 // GET STUDENT RESUME DETAILS
+// ==========================================
+
 app.get("/api/resume/:studentId", async (req, res) => {
 
     try {
@@ -1143,7 +1367,11 @@ app.get("/api/resume/:studentId", async (req, res) => {
     }
 
 });
+
+// ==========================================
 // VIEW / DOWNLOAD STUDENT RESUME
+// ==========================================
+
 app.get("/api/resume/file/:studentId", async (req, res) => {
 
     try {
@@ -1203,7 +1431,11 @@ app.get("/api/resume/file/:studentId", async (req, res) => {
     }
 
 });
+
+// ==========================================
 // UPDATE STUDENT PROFILE
+// ==========================================
+
 app.put("/api/profile/:studentId", async (req, res) => {
 
     try {
@@ -1226,7 +1458,10 @@ app.put("/api/profile/:studentId", async (req, res) => {
             });
         }
 
-        if (!full_name || !email || !phone || !branch || !semester || !section) {
+        if (
+            !full_name || !email || !phone ||
+            !branch || !semester || !section
+        ) {
             return res.status(400).json({
                 status: "error",
                 message: "All profile fields are required."
@@ -1284,13 +1519,17 @@ app.put("/api/profile/:studentId", async (req, res) => {
     }
 
 });
-console.log("PROFILE UPDATE ROUTE REGISTERED");
+
+// ==========================================
 // CHANGE STUDENT PASSWORD
+// ==========================================
+
 app.put("/api/change-password/:studentId", async (req, res) => {
 
     try {
 
         const studentId = Number(req.params.studentId);
+
         const { currentPassword, newPassword } = req.body;
 
         if (!Number.isInteger(studentId) || studentId <= 0) {
@@ -1369,13 +1608,31 @@ app.put("/api/change-password/:studentId", async (req, res) => {
     }
 
 });
+
+// ==========================================
+// REGISTERED ROUTES
+// ==========================================
+
+console.log("COMPANY APPLICATIONS ROUTE REGISTERED");
+console.log("PROFILE UPDATE ROUTE REGISTERED");
 console.log("CHANGE PASSWORD ROUTE REGISTERED");
+
 console.log("REGISTERED ROUTES:");
+
 app.router.stack.forEach((r) => {
-if (r.route) {
+
+    if (r.route) {
         console.log(r.route.path);
     }
+
 });
-app.listen(PORT, () => {
-    console.log(`APS CAREER HUB Server running at http://localhost:${PORT}`);
+
+// ==========================================
+// START SERVER
+// ==========================================
+
+app.listen(PORT, "0.0.0.0", () => {
+
+    console.log(`APS CAREER HUB Server running on port ${PORT}`);
+
 });

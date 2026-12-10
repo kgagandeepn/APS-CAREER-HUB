@@ -1,13 +1,14 @@
 {
   "name": "aps_career_hub",
   "version": "1.0.0",
-  "description": "",
-  "main": "script.js",
+  "description": "APS College Placement Portal",
+  "main": "server.js",
   "scripts": {
+    "start": "node server.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
-  "author": "",
+  "author": "Gagan",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
