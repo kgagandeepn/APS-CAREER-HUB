@@ -268,7 +268,7 @@
             try {
 
                 const response = await fetch(
-                    "http://localhost:3000/api/drives"
+                    "/api/drives"
                 );
 
                 const data = await response.json();
@@ -348,7 +348,7 @@
             try {
 
                 const response = await fetch(
-                    `http://localhost:3000/api/company/applications/${companyId}`
+                    `/api/company/applications/${companyId}`
                 );
 
                 const data = await response.json();
@@ -467,7 +467,7 @@
                 try {
 
                     const response = await fetch(
-                        "http://localhost:3000/api/drives",
+                        "/api/drives",
                         {
                             method: "POST",
 

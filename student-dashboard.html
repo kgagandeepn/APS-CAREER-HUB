@@ -220,7 +220,7 @@
                     try {
 
                         const response = await fetch(
-                            `http://localhost:3000/api/profile/${loggedInStudent.id}`,
+                            `/api/profile/${loggedInStudent.id}`,
                             {
                                 method: "PUT",
                                 headers: {
@@ -319,7 +319,7 @@
                     try {
 
                         const response = await fetch(
-                            `http://localhost:3000/api/change-password/${loggedInStudent.id}`,
+                            `/api/change-password/${loggedInStudent.id}`,
                             {
                                 method: "PUT",
                                 headers: {
@@ -390,7 +390,7 @@
                 </div>
             `;
 
-            fetch(`http://localhost:3000/api/skills/${loggedInStudent.id}`)
+            fetch(`/api/skills/${loggedInStudent.id}`)
                 .then(response => response.json())
                 .then(result => {
 
@@ -418,7 +418,7 @@
                     try {
 
                         const response = await fetch(
-                            "http://localhost:3000/api/skills",
+                            "/api/skills",
                             {
                                 method: "POST",
                                 headers: {
@@ -494,7 +494,7 @@
                 </div>
             `;
 
-            fetch(`http://localhost:3000/api/resume/${loggedInStudent.id}`)
+            fetch(`/api/resume/${loggedInStudent.id}`)
                 .then(response => response.json())
                 .then(result => {
 
@@ -517,7 +517,7 @@
                         document.getElementById("viewResume").onclick = function() {
 
                             window.open(
-                                `http://localhost:3000/api/resume/file/${loggedInStudent.id}`,
+                                `/api/resume/file/${loggedInStudent.id}`,
                                 "_blank"
                             );
 
@@ -526,7 +526,7 @@
                         document.getElementById("downloadResume").onclick = function() {
 
                             window.location.href =
-                                `http://localhost:3000/api/resume/file/${loggedInStudent.id}?download=1`;
+                                `/api/resume/file/${loggedInStudent.id}?download=1`;
 
                         };
 
@@ -567,7 +567,7 @@
                     try {
 
                         const response = await fetch(
-                            "http://localhost:3000/api/resume",
+                            "/api/resume",
                             {
                                 method: "POST",
                                 body: formData
@@ -606,7 +606,7 @@
                 <p>Loading your applications...</p>
             `;
 
-            fetch(`http://localhost:3000/api/applications/student/${loggedInStudent.id}`)
+            fetch(`/api/applications/student/${loggedInStudent.id}`)
                 .then(response => response.json())
                 .then(result => {
 
@@ -686,7 +686,7 @@
                 <p>Loading placement opportunities...</p>
             `;
 
-            fetch("http://localhost:3000/api/drives")
+            fetch("/api/drives")
                 .then(response => response.json())
                 .then(result => {
 
@@ -770,7 +770,7 @@
                 <p>Loading notifications...</p>
             `;
 
-            fetch("http://localhost:3000/api/notifications")
+            fetch("/api/notifications")
                 .then(response => response.json())
                 .then(result => {
 
@@ -858,7 +858,7 @@
                 <p>Loading academic details...</p>
             `;
 
-            fetch(`http://localhost:3000/api/profile/${loggedInStudent.id}`)
+            fetch(`/api/profile/${loggedInStudent.id}`)
                 .then(response => response.json())
                 .then(result => {
 
@@ -941,7 +941,7 @@
         try {
 
             const response = await fetch(
-                "http://localhost:3000/api/student/team-assignments",
+                "/api/student/team-assignments",
                 {
                     headers: {
                         Authorization: "Bearer " + token
@@ -1138,7 +1138,7 @@ async function updateTeamTaskProgress(assignmentId) {
     try {
 
         const response = await fetch(
-            `http://localhost:3000/api/student/team-assignments/${assignmentId}/progress`,
+            `/api/student/team-assignments/${assignmentId}/progress`,
             {
                 method: "PUT",
 
@@ -1191,7 +1191,7 @@ async function updateTeamTaskProgress(assignmentId) {
         try {
 
             const response = await fetch(
-                "http://localhost:3000/api/applications",
+                "/api/applications",
                 {
                     method: "POST",
                     headers: {
