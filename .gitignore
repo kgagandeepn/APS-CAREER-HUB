@@ -1,6 +1,6 @@
 node_modules/
 .env
 uploads/
-*.pdf
-
+*.xlsx
 officer-password.txt
+*.pem

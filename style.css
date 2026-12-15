@@ -24,12 +24,20 @@ header {
 .logo {
     font-size: 24px;
     font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.logo img {
+    width: 55px;
+    height: 55px;
+    object-fit: contain;
 }
 
 .logo span {
     color: #38bdf8;
 }
-
 nav a {
     color: white;
     text-decoration: none;
@@ -49,17 +57,26 @@ nav a:hover {
     border-radius: 6px;
 }
 
-/* HERO */
+/* HERO SECTION */
+
 .hero {
     min-height: 100vh;
     width: 100%;
     display: flex;
     align-items: center;
-    padding: 60px 10%;
+    justify-content: center;
+    padding: 60px 8%;
     background:
         linear-gradient(rgba(0, 0, 0, 0.50), rgba(0, 0, 0, 0.50)),
         url("aps-college.jpg") center center / cover no-repeat;
     color: white;
+}
+
+.hero-content {
+    width: 100%;
+    max-width: 1100px;
+    text-align: center;
+    margin: auto;
 }
 
 .hero-content h1 {
@@ -74,11 +91,20 @@ nav a:hover {
 
 .hero-content p {
     font-size: 18px;
-    margin-bottom: 30px;
+    margin: 0 auto 30px;
     max-width: 600px;
     line-height: 1.7;
 }
 
+@media (max-width: 768px) {
+    .hero-content h1 {
+        font-size: 34px;
+    }
+
+    .hero-content p {
+        font-size: 16px;
+    }
+}
 /* SECTIONS */
 
 section {
@@ -405,4 +431,98 @@ footer {
 .notification-card small {
     color: #777;
     font-weight: bold;
+}
+.developed-by {
+    text-align: center;
+    padding: 25px 15px;
+    margin-top: 20px;
+    border-top: 1px solid rgba(255,255,255,0.2);
+}
+
+.developed-by h3 {
+    font-size: 18px;
+    margin-bottom: 15px;
+    letter-spacing: 2px;
+}
+
+.developers {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 15px 30px;
+}
+
+.developers span {
+    font-size: 14px;
+    font-weight: 500;
+}
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.logo img {
+    width: 55px;
+    height: 55px;
+    object-fit: contain;
+}
+.founder-section {
+    text-align: center;
+    margin: 25px auto;
+    padding: 20px;
+    border-top: 1px solid rgba(255,255,255,0.2);
+}
+
+.founder-section h3 {
+    font-size: 17px;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+}
+
+.founder-section p {
+    margin: 6px 0;
+}
+
+.founder-section strong {
+    font-size: 20px;
+}
+/* COLLEGE LOGO AND FOUNDER */
+
+.hero-identity {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 50px;
+    margin-bottom: 35px;
+}
+
+.college-logo img {
+    width: 130px;
+    height: 130px;
+    object-fit: contain;
+    background: white;
+    padding: 10px;
+    border-radius: 50%;
+}
+
+.founder-photo img {
+    width: 130px;
+    height: 130px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 4px solid white;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+}
+
+@media (max-width: 768px) {
+    .hero-identity {
+        gap: 25px;
+    }
+
+    .college-logo img,
+    .founder-photo img {
+        width: 95px;
+        height: 95px;
+    }
 }

@@ -1,5 +1,6 @@
 const express = require("express");
 const db = require("./db");
+const XLSX = require("xlsx");
 const bcrypt = require("bcryptjs");
 const cors = require("cors");
 const multer = require("multer");
@@ -8,6 +9,7 @@ const fs = require("fs");
 const crypto = require("crypto");
 
 const app = express();
+app.use(express.json());
 const PORT = process.env.PORT || 3000;
 
 // ==========================================
@@ -15,6 +17,7 @@ const PORT = process.env.PORT || 3000;
 // ==========================================
 
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 app.use(cors({
     origin: "http://127.0.0.1:5500",
@@ -102,7 +105,92 @@ function verifyOfficer(req, res, next) {
 
     }
 }
+// ==========================================
+// STUDENT AUTHENTICATION MIDDLEWARE
+// ==========================================
 
+function verifyStudent(req, res, next) {
+
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+        return res.status(401).json({
+            status: "error",
+            message: "Student authentication required."
+        });
+    }
+
+    if (!process.env.STUDENT_TOKEN_SECRET) {
+        return res.status(500).json({
+            status: "error",
+            message: "Student authentication is not configured."
+        });
+    }
+
+    const token = authHeader.split(" ")[1];
+    const parts = token.split(".");
+
+    if (parts.length !== 2) {
+        return res.status(401).json({
+            status: "error",
+            message: "Invalid student token."
+        });
+    }
+
+    const [payload, signature] = parts;
+
+    const expectedSignature = crypto
+        .createHmac("sha256", process.env.STUDENT_TOKEN_SECRET)
+        .update(payload)
+        .digest("base64url");
+
+    const signatureBuffer = Buffer.from(signature);
+    const expectedBuffer = Buffer.from(expectedSignature);
+
+    if (
+        signatureBuffer.length !== expectedBuffer.length ||
+        !crypto.timingSafeEqual(signatureBuffer, expectedBuffer)
+    ) {
+        return res.status(401).json({
+            status: "error",
+            message: "Invalid student token."
+        });
+    }
+
+    try {
+
+        const data = JSON.parse(
+            Buffer.from(payload, "base64url").toString()
+        );
+
+        if (
+            data.role !== "student" ||
+            !Number.isInteger(data.studentId) ||
+            !Number.isInteger(data.exp) ||
+            data.exp <= Math.floor(Date.now() / 1000)
+        ) {
+            return res.status(401).json({
+                status: "error",
+                message: "Student session expired. Please log in again."
+            });
+        }
+
+        req.student = {
+            id: data.studentId,
+            usn: data.usn
+        };
+
+        next();
+
+    } catch (error) {
+
+        return res.status(401).json({
+            status: "error",
+            message: "Invalid student token."
+        });
+
+    }
+}
 // ==========================================
 // RESUME UPLOAD CONFIGURATION
 // ==========================================
@@ -156,9 +244,209 @@ const upload = multer({
 
 app.get("/", (req, res) => {
 
-    res.send("APS CAREER HUB Backend is Running Successfully!");
+    res.send("APSCE STU_PLACIFY. Backend is Running Successfully!");
 
 });
+// ==========================================
+// EXCEL STUDENT DATA UPLOAD
+// ==========================================
+
+const excelUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: {
+        fileSize: 10 * 1024 * 1024
+    },
+    fileFilter: function (req, file, cb) {
+
+        const allowedExtensions = [".xlsx", ".xls"];
+
+        const extension = path.extname(file.originalname).toLowerCase();
+
+        if (allowedExtensions.includes(extension)) {
+            cb(null, true);
+        } else {
+            cb(new Error("Only Excel files (.xlsx and .xls) are allowed."));
+        }
+
+    }
+});
+// ==========================================
+// IMPORT STUDENTS FROM EXCEL
+// ==========================================
+console.log("NEW TEAM EXCEL IMPORT ROUTE LOADED");
+app.post(
+    "/api/officer/team-students/import",
+    verifyOfficer,
+    excelUpload.single("file"),
+    async (req, res) => {
+
+        let connection;
+
+        try {
+
+            if (!req.file) {
+                return res.status(400).json({
+                    status: "error",
+                    message: "Please upload an Excel file."
+                });
+            }
+
+            const workbook = XLSX.read(req.file.buffer, {
+                type: "buffer"
+            });
+
+            const sheet = workbook.Sheets[workbook.SheetNames[0]];
+
+            const rows = XLSX.utils.sheet_to_json(sheet, {
+                defval: ""
+            });
+
+            if (rows.length === 0) {
+                return res.status(400).json({
+                    status: "error",
+                    message: "Excel file contains no student records."
+                });
+            }
+
+            function normalizeHeader(value) {
+                return String(value)
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]/g, "");
+            }
+
+            function normalizeBranch(value) {
+
+                const branch = String(value)
+                    .toUpperCase()
+                    .replace(/[^A-Z0-9]/g, "");
+
+               const branches = {
+    CSE1: "CSE 1",
+    CSE2: "CSE 2",
+    AIML: "AIML",
+    CY: "CY",
+    CYBERSECURITY: "CY",
+    ISE: "ISE"
+};
+                return branches[branch] || null;
+            }
+            const students = [];
+const skippedStudents = [];
+const seenUSNs = new Set();
+
+
+            for (let i = 0; i < rows.length; i++) {
+
+                const row = {};
+
+                for (const key of Object.keys(rows[i])) {
+                    row[normalizeHeader(key)] = rows[i][key];
+                }
+
+               const studentName = String(row.studentname || row.name || "").trim();
+                const usn = String(
+                    row.usn || ""
+                ).trim().toUpperCase();
+
+                const phone = String(
+                    row.mobile || row.phonenumber || row.phone || ""
+                ).trim();
+
+               const email = String(row.emailid || row.emailaddress || row.email || "").trim();
+                const branch = normalizeBranch(row.branch);
+                if (!studentName || !branch) {
+    skippedStudents.push({
+        row: i + 2,
+        reason: "Missing student name or invalid branch"
+    });
+    continue;
+}
+
+if (!/^[A-Z0-9]{8,20}$/.test(usn)) {
+    skippedStudents.push({
+        row: i + 2,
+        name: studentName,
+        reason: "Invalid or missing USN"
+    });
+    continue;
+}
+
+if (seenUSNs.has(usn)) {
+    skippedStudents.push({
+        row: i + 2,
+        name: studentName,
+        reason: "Duplicate USN: " + usn
+    });
+    continue;
+}
+
+
+                seenUSNs.add(usn);
+
+                students.push([
+                    studentName,
+                    usn,
+                    phone || null,
+                    email || null,
+                    branch
+                ]);
+            }
+
+            connection = await db.getConnection();
+
+            await connection.beginTransaction();
+
+            for (const student of students) {
+
+                await connection.query(
+                    `INSERT INTO team_students
+                    (student_name, usn, phone, email, branch)
+                    VALUES (?, ?, ?, ?, ?)
+                    ON DUPLICATE KEY UPDATE
+                    student_name = VALUES(student_name),
+                    phone = VALUES(phone),
+                    email = VALUES(email),
+                    branch = VALUES(branch)`,
+                    student
+                );
+
+            }
+
+            await connection.commit();
+            console.log("FIRST STUDENT RECORD IMPORTED:", students[0] || "No valid students");
+            res.json({
+    status: "success",
+    message: "Student Excel data imported successfully.",
+    totalStudents: students.length,
+    skippedCount: skippedStudents.length,
+    skippedStudents: skippedStudents
+});
+
+           
+        } catch (error) {
+
+            if (connection) {
+                await connection.rollback();
+            }
+
+            console.error("Excel Import Error:", error);
+            console.log("CURRENT IMPORT CODE VERSION: DEC15-V2");
+
+            res.status(500).json({
+                status: "error",
+               message: "DEC15 UPDATED ROUTE: " + (error.message || "Student import failed.")
+            });
+
+        } finally {
+
+            if (connection) {
+                connection.release();
+            }
+
+        }
+
+    }
+);
 
 // ==========================================
 // HEALTH CHECK API
@@ -168,7 +456,7 @@ app.get("/api/health", (req, res) => {
 
     res.json({
         status: "success",
-        message: "APS CAREER HUB Backend Connected!"
+        message: "APSCE STU_PLACIFY. Backend Connected!"
     });
 
 });
@@ -178,6 +466,7 @@ app.get("/api/health", (req, res) => {
 // ==========================================
 
 app.get("/api/db-test", async (req, res) => {
+    console.log("IMPORT ROUTE ENTERED DEC15");
 
     try {
 
@@ -185,7 +474,7 @@ app.get("/api/db-test", async (req, res) => {
 
         res.json({
             status: "success",
-            message: "APS CAREER HUB MySQL Database Connected!",
+            message: "APSCE STU_PLACIFY. MySQL Database Connected!",
             tables: rows
         });
 
@@ -204,9 +493,7 @@ app.get("/api/db-test", async (req, res) => {
 // ==========================================
 
 app.post("/api/officer/login", async (req, res) => {
-
     try {
-
         const { id, password } = req.body;
 
         if (!id || !password) {
@@ -264,34 +551,117 @@ app.post("/api/officer/login", async (req, res) => {
         });
 
     } catch (error) {
-
         console.error("Officer login error:", error);
 
         res.status(500).json({
             status: "error",
-            message: "Unable to process officer login."
+            message: "Officer login failed."
+        });
+    }
+});
+
+
+// ==========================================
+// STUDENT LOGIN
+// ==========================================
+
+app.post("/api/login", async (req, res) => {
+    try {
+        const { usn, password } = req.body;
+
+        if (!usn || !password) {
+            return res.status(400).json({
+                status: "error",
+                message: "Please enter USN and password."
+            });
+        }
+
+        const [students] = await db.execute(
+            "SELECT * FROM students WHERE usn = ?",
+            [usn.trim()]
+        );
+
+        if (students.length === 0) {
+            return res.status(401).json({
+                status: "error",
+                message: "Student not found."
+            });
+        }
+
+        const student = students[0];
+
+        const validPassword = await bcrypt.compare(
+            password,
+            student.password_hash
+        );
+
+        if (!validPassword) {
+            return res.status(401).json({
+                status: "error",
+                message: "Incorrect password."
+            });
+        }
+
+        if (!process.env.STUDENT_TOKEN_SECRET) {
+            return res.status(500).json({
+                status: "error",
+                message: "Student authentication is not configured."
+            });
+        }
+
+        const payload = {
+            role: "student",
+            studentId: student.id,
+            usn: student.usn,
+            exp: Math.floor(Date.now() / 1000) + (8 * 60 * 60)
+        };
+
+        const encodedPayload = Buffer
+            .from(JSON.stringify(payload))
+            .toString("base64url");
+
+        const signature = crypto
+            .createHmac("sha256", process.env.STUDENT_TOKEN_SECRET)
+            .update(encodedPayload)
+            .digest("base64url");
+
+        const token = encodedPayload + "." + signature;
+
+        res.json({
+            status: "success",
+            message: "Login successful!",
+            token: token,
+            student: {
+                id: student.id,
+                full_name: student.full_name,
+                usn: student.usn,
+                email: student.email,
+                phone: student.phone,
+                branch: student.branch,
+                semester: student.semester,
+                section: student.section
+            }
         });
 
-    }
+    } catch (error) {
+        console.error("Student login error:", error);
 
+        res.status(500).json({
+            status: "error",
+            message: "Student login failed."
+        });
+    }
 });
+
 
 // ==========================================
 // GET ALL COMPANIES
 // ==========================================
 
 app.get("/api/companies", async (req, res) => {
-
     try {
-
-        const [rows] = await db.execute(
-            `SELECT id,
-                    company_name AS name,
-                    email,
-                    job_role AS role,
-                    min_cgpa AS cgpa
-             FROM companies
-             ORDER BY id DESC`
+        const [rows] = await db.query(
+            "SELECT * FROM companies ORDER BY id DESC"
         );
 
         res.json({
@@ -300,18 +670,14 @@ app.get("/api/companies", async (req, res) => {
         });
 
     } catch (error) {
-
-        console.error("Company fetch error:", error);
+        console.error("Company Fetch Error:", error);
 
         res.status(500).json({
             status: "error",
             message: "Unable to fetch companies."
         });
-
     }
-
 });
-
 // ==========================================
 // ADD NEW COMPANY - OFFICER ONLY
 // ==========================================
@@ -368,6 +734,72 @@ app.post("/api/companies", verifyOfficer, async (req, res) => {
 // ==========================================
 // COMPANY REGISTRATION
 // ==========================================
+app.post("/api/register", async (req, res) => {
+    try {
+        const {
+            full_name,
+            usn,
+            branch,
+            semester,
+            email,
+            phone,
+            password
+        } = req.body;
+
+        if (!full_name || !usn || !branch || !semester ||
+            !email || !phone || !password) {
+            return res.status(400).json({
+                message: "Please fill in all required fields."
+            });
+        }
+
+        if (password.length < 8) {
+            return res.status(400).json({
+                message: "Password must contain at least 8 characters."
+            });
+        }
+
+        const [existing] = await db.execute(
+            "SELECT id FROM students WHERE usn = ? OR email = ?",
+            [usn.trim(), email.trim().toLowerCase()]
+        );
+
+        if (existing.length > 0) {
+            return res.status(409).json({
+                message: "USN or email already registered."
+            });
+        }
+
+        const passwordHash = await bcrypt.hash(password, 10);
+
+        await db.execute(
+            `INSERT INTO students
+            (full_name, usn, branch, semester, email, phone, password_hash)
+            VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            [
+                full_name.trim(),
+                usn.trim(),
+                branch,
+                semester,
+                email.trim().toLowerCase(),
+                phone.trim(),
+                passwordHash
+            ]
+        );
+
+        res.status(201).json({
+            status: "success",
+            message: "Student registered successfully!"
+        });
+
+    } catch (error) {
+        console.error("Student registration error:", error);
+
+        res.status(500).json({
+            message: "Unable to register student."
+        });
+    }
+});
 
 app.post("/api/company/register", async (req, res) => {
 
@@ -1630,9 +2062,429 @@ app.router.stack.forEach((r) => {
 // ==========================================
 // START SERVER
 // ==========================================
+// ==========================================
+// AUTOMATIC TEAM GENERATION
+// ==========================================
+
+app.post("/api/officer/generate-teams", verifyOfficer, async (req, res) => {
+
+    let connection;
+
+    try {
+
+        connection = await db.getConnection();
+        await connection.beginTransaction();
+
+        // Check existing assignments and notifications
+        const [assignmentCount] = await connection.query(
+            "SELECT COUNT(*) AS total FROM team_assignments"
+        );
+
+        const [notificationCount] = await connection.query(
+            "SELECT COUNT(*) AS total FROM team_notifications"
+        );
+
+        if (
+            assignmentCount[0].total > 0 ||
+            notificationCount[0].total > 0
+        ) {
+            await connection.rollback();
+
+            return res.status(400).json({
+                status: "error",
+                message: "Cannot regenerate teams because assignments or notifications already exist."
+            });
+        }
+
+        // Branch names
+        const branches = ["CSE 1", "CSE 2", "AIML", "CY", "ISE"];
+
+        const studentsByBranch = {};
+
+        // Fetch students sorted by USN
+        for (const branch of branches) {
+
+            const [students] = await connection.query(
+                `SELECT id, student_name, usn
+                 FROM team_students
+                 WHERE branch = ?
+                 ORDER BY usn ASC`,
+                [branch]
+            );
+
+            studentsByBranch[branch] = students;
+        }
+
+        // Check total student count
+        const totalStudents = branches.reduce(
+            (total, branch) =>
+                total + studentsByBranch[branch].length,
+            0
+        );
+
+        if (totalStudents === 0) {
+            throw new Error("No students found in the student directory.");
+        }
+
+        // Distribute students branch-wise in round-robin order
+        const allStudents = [];
+
+        const maxBranchSize = Math.max(
+            ...branches.map(branch =>
+                studentsByBranch[branch].length
+            )
+        );
+
+        for (let i = 0; i < maxBranchSize; i++) {
+
+            for (const branch of branches) {
+
+                const student = studentsByBranch[branch][i];
+
+                if (student) {
+                    allStudents.push(student);
+                }
+
+            }
+
+        }
+
+        // Remove old teams (team_members are deleted by CASCADE)
+        await connection.query(
+            "DELETE FROM student_teams"
+        );
+
+        // Create teams of maximum 10 students
+        const teamSize = 10;
+
+        const totalTeams = Math.ceil(
+            allStudents.length / teamSize
+        );
+
+        const teamSizes = [];
+
+        for (let i = 0; i < totalTeams; i++) {
+
+            const teamName = `Team ${i + 1}`;
+
+            const [teamResult] = await connection.query(
+                "INSERT INTO student_teams (team_name) VALUES (?)",
+                [teamName]
+            );
+
+            const teamId = teamResult.insertId;
+
+            const members = allStudents.slice(
+                i * teamSize,
+                (i + 1) * teamSize
+            );
+
+            for (const student of members) {
+
+                await connection.query(
+                    `INSERT INTO team_members
+                     (team_id, team_student_id)
+                     VALUES (?, ?)`,
+                    [teamId, student.id]
+                );
+
+            }
+
+            teamSizes.push({
+                teamName: teamName,
+                students: members.length
+            });
+
+        }
+
+        await connection.commit();
+
+        res.json({
+            status: "success",
+            message: "All students have been assigned to teams successfully.",
+            totalStudents: totalStudents,
+            totalTeams: totalTeams,
+            teamSizes: teamSizes
+        });
+
+    } catch (error) {
+
+        if (connection) {
+            await connection.rollback();
+        }
+
+        console.error("Team Generation Error:", error);
+
+        res.status(500).json({
+            status: "error",
+            message: error.message
+        });
+
+    } finally {
+
+        if (connection) {
+            connection.release();
+        }
+
+    }
+
+});
+// ==========================================
+// OFFICER - INDIVIDUAL TEAM TASK ALLOCATION
+// ==========================================
+
+// ==========================================
+// OFFICER - ASSIGN ONE SHARED TASK TO A TEAM
+// ==========================================
+
+app.post("/api/officer/team-assignments", verifyOfficer, async (req, res) => {
+
+    let connection;
+
+    try {
+
+        const {
+            team_id,
+            title,
+            description,
+            start_date,
+            due_date
+        } = req.body;
+
+        if (!team_id || !title || !start_date) {
+            return res.status(400).json({
+                status: "error",
+                message: "Team, task title and start date are required."
+            });
+        }
+
+        if (due_date && due_date < start_date) {
+            return res.status(400).json({
+                status: "error",
+                message: "Due date cannot be earlier than start date."
+            });
+        }
+
+        connection = await db.getConnection();
+
+        await connection.beginTransaction();
+
+        // Get all members of the selected team
+        const [members] = await connection.query(
+            `SELECT team_student_id
+             FROM team_members
+             WHERE team_id = ?`,
+            [team_id]
+        );
+
+        if (members.length === 0) {
+
+            await connection.rollback();
+
+            return res.status(400).json({
+                status: "error",
+                message: "No students found in this team."
+            });
+
+        }
+
+        // Create ONE shared assignment for the entire team
+        const [assignmentResult] = await connection.query(
+            `INSERT INTO team_assignments
+             (
+                 team_id,
+                 team_student_id,
+                 title,
+                 description,
+                 start_date,
+                 due_date,
+                 status
+             )
+             VALUES (?, NULL, ?, ?, ?, ?, 'Not Started')`,
+            [
+                team_id,
+                title.trim(),
+                description || "",
+                start_date,
+                due_date || null
+            ]
+        );
+
+        const assignmentId = assignmentResult.insertId;
+
+        // Notify every team member
+        for (const member of members) {
+
+            await connection.query(
+                `INSERT INTO team_notifications
+                 (
+                     team_student_id,
+                     assignment_id,
+                     notification_type,
+                     title,
+                     message
+                 )
+                 VALUES (?, ?, 'assignment', ?, ?)`,
+                [
+                    member.team_student_id,
+                    assignmentId,
+                    "New Team Task Assigned",
+                    `A new task "${title.trim()}" has been assigned to your team.`
+                ]
+            );
+
+        }
+
+        await connection.commit();
+
+        res.json({
+            status: "success",
+            message: "Shared team task assigned successfully.",
+            assignment_id: assignmentId,
+            team_id: team_id,
+            notified_members: members.length
+        });
+
+    } catch (error) {
+
+        if (connection) {
+            await connection.rollback();
+        }
+
+        console.error("Team Task Allocation Error:", error);
+
+        res.status(500).json({
+            status: "error",
+            message: error.message
+        });
+
+    } finally {
+
+        if (connection) {
+            connection.release();
+        }
+
+    }
+
+});
+// ==========================================
+// OFFICER - GET ALL INDIVIDUAL TASKS
+// ==========================================
+// ==========================================
+// OFFICER: VIEW TEAM TASKS AND MEMBER PROGRESS
+// ==========================================
+
+app.get("/api/officer/team-assignments", verifyOfficer, async (req, res) => {
+
+    try {
+
+        const [assignments] = await db.query(`
+            SELECT
+                ta.id AS assignment_id,
+                ta.team_id,
+                st.team_name,
+
+                ta.team_student_id,
+
+                ts.id AS member_id,
+                ts.student_name,
+                ts.usn,
+                ts.branch,
+
+                ta.title,
+                ta.description,
+                ta.start_date,
+                ta.due_date,
+                ta.status AS task_status,
+
+                COALESCE(
+                    tap.status,
+                    'Not Started'
+                ) AS member_status,
+
+                tap.updated_at AS progress_updated_at,
+
+                ta.created_at
+
+            FROM team_assignments ta
+
+            LEFT JOIN student_teams st
+                ON ta.team_id = st.id
+
+            LEFT JOIN team_members tm
+                ON ta.team_student_id IS NULL
+                AND tm.team_id = ta.team_id
+
+            LEFT JOIN team_students ts
+                ON ts.id = COALESCE(
+                    ta.team_student_id,
+                    tm.team_student_id
+                )
+
+            LEFT JOIN team_assignment_progress tap
+                ON tap.assignment_id = ta.id
+                AND tap.team_student_id = ts.id
+
+            ORDER BY ta.id DESC, ts.usn ASC
+        `);
+
+        res.json({
+            status: "success",
+            assignments: assignments
+        });
+
+    } catch (error) {
+
+        console.error("Fetch Team Progress Error:", error);
+
+        res.status(500).json({
+            status: "error",
+            message: error.message
+        });
+
+    }
+
+});
+// ==========================================
+// START APSCE STU_PLACIFY. SERVER
+// ==========================================
+// ==========================================
+// GET ALL TEAMS FOR OFFICER DASHBOARD
+// ==========================================
+
+app.get("/api/officer/teams", verifyOfficer, async (req, res) => {
+    try {
+
+        const [teams] = await db.query(`
+            SELECT
+                st.id,
+                st.team_name,
+                COUNT(tm.id) AS member_count
+            FROM student_teams st
+            LEFT JOIN team_members tm
+                ON tm.team_id = st.id
+            GROUP BY st.id, st.team_name
+            ORDER BY st.id ASC
+        `);
+
+        res.json({
+            status: "success",
+            teams: teams
+        });
+
+    } catch (error) {
+
+        console.error("Officer Teams Loading Error:", error);
+
+        res.status(500).json({
+            status: "error",
+            message: error.message
+        });
+
+    }
+});
+const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, "0.0.0.0", () => {
-
-    console.log(`APS CAREER HUB Server running on port ${PORT}`);
-
+    console.log(`APSCE STU_PLACIFY Server running on port ${PORT}`);
 });

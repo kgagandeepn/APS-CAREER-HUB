@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Student Login | APS Career Hub</title>
+    <title>Student Login | APSCE STU_PLACIFY.</title>
     <link rel="stylesheet" href="style.css">
 </head>
 
@@ -66,21 +66,33 @@ document.getElementById("loginForm")
         );
 
         const result = await response.json();
+        console.log("STUDENT LOGIN RESPONSE:", result);
+        console.log("STUDENT TOKEN:", result.token);
 
         if (response.ok) {
+
+            // Save student authentication token
+            sessionStorage.setItem(
+                "studentToken",
+                result.token
+            );
+            // Save student authentication token
+localStorage.setItem("studentToken", result.token);
+
+            // Preserve existing student details
             localStorage.setItem(
-    "loggedInStudent",
-    JSON.stringify({
-        id: result.student.id,
-        full_name: result.student.full_name,
-        usn: result.student.usn,
-        email: result.student.email,
-        phone: result.student.phone,
-        branch: result.student.branch,
-        semester: result.student.semester,
-        section: result.student.section
-    })
-);
+                "loggedInStudent",
+                JSON.stringify({
+                    id: result.student.id,
+                    full_name: result.student.full_name,
+                    usn: result.student.usn,
+                    email: result.student.email,
+                    phone: result.student.phone,
+                    branch: result.student.branch,
+                    semester: result.student.semester,
+                    section: result.student.section
+                })
+            );
 
             alert("Login successful! Welcome " + result.student.full_name);
 
@@ -94,7 +106,7 @@ document.getElementById("loginForm")
 
     } catch (error) {
 
-        alert("Unable to connect to APS CAREER HUB server.");
+        alert("Unable to connect to APSCE STU_PLACIFY. server.");
         console.error(error);
 
     }
