@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Dashboard | APSCE STU_PLACIFY.</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: #f1f5f9;
+            color: #263238;
+        }
+
+        header {
+            background: #12344d;
+            color: white;
+            padding: 20px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        header h2 {
+            margin: 0;
+        }
+
+        .logout {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1100px;
+            margin: 30px auto;
+        }
+
+        .welcome, .card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+        }
+
+        .welcome h2 {
+            color: #176b87;
+        }
+
+        h3 {
+            color: #12344d;
+            margin-top: 0;
+        }
+
+        label {
+            display: block;
+            margin: 14px 0 6px;
+            font-weight: bold;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 90px;
+        }
+
+        .submit-btn {
+            background: #176b87;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            margin-top: 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        .submit-btn:hover {
+            background: #104d63;
+        }
+
+        #message {
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        .drive {
+            border: 1px solid #ddd;
+            padding: 18px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .drive h4 {
+            color: #176b87;
+            margin-top: 0;
+        }
+
+        .empty {
+            color: #777;
+        }
+
+        .applicant-status {
+            display: inline-block;
+            background: #e0f2fe;
+            color: #075985;
+            padding: 6px 12px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+
+        .refresh-btn {
+            background: #176b87;
+            color: white;
+            border: none;
+            padding: 9px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                width: 94%;
+            }
+
+            header {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h2>APSCE STU_PLACIFY. | Company Portal</h2>
+        <button class="logout" onclick="logout()">Logout</button>
+    </header>
+
+    <div class="container">
+
+        <section class="welcome">
+            <h2>Welcome, <span id="companyName">Company</span>!</h2>
+            <p>Manage your recruitment activities and connect with talented students.</p>
+            <p><strong>Email:</strong> <span id="companyEmail"></span></p>
+        </section>
+
+        <!-- POST PLACEMENT DRIVE -->
+
+        <section class="card">
+
+            <h3>Post a Placement Drive</h3>
+
+            <form id="driveForm">
+
+                <label for="role">Job Role</label>
+                <input type="text" id="role"
+                    placeholder="Example: Software Developer" required>
+
+                <label for="description">Job Description</label>
+                <textarea id="description"
+                    placeholder="Enter job description and requirements" required></textarea>
+
+                <label for="cgpa">Minimum CGPA Required</label>
+                <input type="number" id="cgpa"
+                    min="0" max="10" step="0.01" required>
+
+                <label for="deadline">Application Deadline</label>
+                <input type="date" id="deadline" required>
+
+                <button type="submit" class="submit-btn">
+                    Post Placement Drive
+                </button>
+
+            </form>
+
+            <p id="message"></p>
+
+        </section>
+
+        <!-- MY PLACEMENT DRIVES -->
+
+        <section class="card">
+
+            <h3>My Placement Drives</h3>
+
+            <div id="driveList">
+                <p class="empty">Loading placement drives...</p>
+            </div>
+
+        </section>
+
+        <!-- STUDENT APPLICANTS -->
+
+        <section class="card">
+
+            <h3>Student Applicants</h3>
+
+            <button class="refresh-btn" onclick="loadApplicants()">
+                Refresh Applicants
+            </button>
+
+            <div id="applicantList">
+                <p class="empty">Loading student applicants...</p>
+            </div>
+
+        </section>
+
+    </div>
+
+    <script>
+
+        // COMPANY DETAILS
+
+        const companyId = localStorage.getItem("companyId");
+        const companyName = localStorage.getItem("companyName");
+        const companyEmail = localStorage.getItem("companyEmail");
+
+        if (!companyId) {
+            window.location.href = "company-login.html";
+        }
+
+        document.getElementById("companyName").textContent =
+            companyName || "Company";
+
+        document.getElementById("companyEmail").textContent =
+            companyEmail || "";
+
+
+        // LOGOUT
+
+        function logout() {
+
+            localStorage.removeItem("companyId");
+            localStorage.removeItem("companyName");
+            localStorage.removeItem("companyEmail");
+
+            window.location.href = "company-login.html";
+        }
+
+
+        // LOAD COMPANY PLACEMENT DRIVES
+
+        async function loadDrives() {
+
+            const driveList = document.getElementById("driveList");
+
+            try {
+
+                const response = await fetch(
+                    "/api/drives"
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error("Unable to load drives");
+                }
+
+                const drives = Array.isArray(data)
+                    ? data
+                    : (data.drives || []);
+
+                const myDrives = drives.filter(function(drive) {
+                    return String(drive.company_id) === String(companyId);
+                });
+
+                driveList.innerHTML = "";
+
+                if (myDrives.length === 0) {
+
+                    driveList.textContent =
+                        "You have not posted any placement drives yet.";
+
+                    return;
+                }
+
+                myDrives.forEach(function(drive) {
+
+                    const div = document.createElement("div");
+                    div.className = "drive";
+
+                    const title = document.createElement("h4");
+                    title.textContent = drive.role || "Placement Drive";
+
+                    const description = document.createElement("p");
+                    description.textContent =
+                        "Description: " + (drive.description || "Not provided");
+
+                    const cgpa = document.createElement("p");
+                    cgpa.textContent =
+                        "Minimum CGPA: " + (drive.cgpa ?? "Not specified");
+
+                    const deadline = document.createElement("p");
+                    deadline.textContent =
+                        "Deadline: " +
+                        String(drive.deadline || "Not specified").slice(0, 10);
+
+                    div.appendChild(title);
+                    div.appendChild(description);
+                    div.appendChild(cgpa);
+                    div.appendChild(deadline);
+
+                    driveList.appendChild(div);
+
+                });
+
+            } catch (error) {
+
+                driveList.textContent =
+                    "Unable to load placement drives.";
+
+                console.error("Drive loading error:", error);
+
+            }
+        }
+
+
+        // LOAD STUDENT APPLICANTS
+
+        async function loadApplicants() {
+
+            const applicantList =
+                document.getElementById("applicantList");
+
+            applicantList.textContent = "Loading student applicants...";
+
+            try {
+
+                const response = await fetch(
+                    `/api/company/applications/${companyId}`
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.message || "Unable to load applicants"
+                    );
+                }
+
+                const applicants = data.applications || [];
+
+                applicantList.innerHTML = "";
+
+                if (applicants.length === 0) {
+
+                    applicantList.textContent =
+                        "No students have applied to your placement drives yet.";
+
+                    return;
+                }
+
+                applicants.forEach(function(student) {
+
+                    const div = document.createElement("div");
+                    div.className = "drive";
+
+                    const name = document.createElement("h4");
+                    name.textContent =
+                        student.full_name || "Student";
+
+                    const usn = document.createElement("p");
+                    usn.textContent =
+                        "USN: " + (student.usn || "Not available");
+
+                    const branch = document.createElement("p");
+                    branch.textContent =
+                        "Branch: " + (student.branch || "Not available");
+
+                    const semester = document.createElement("p");
+                    semester.textContent =
+                        "Semester: " + (student.semester ?? "Not available");
+
+                    const cgpa = document.createElement("p");
+                    cgpa.textContent =
+                        "CGPA: " + (student.cgpa ?? "Not available");
+
+                    const role = document.createElement("p");
+                    role.textContent =
+                        "Applied Role: " + (student.job_role || "Not available");
+
+                    const status = document.createElement("p");
+                    status.className = "applicant-status";
+                    status.textContent =
+                        "Status: " +
+                        (student.application_status || "Pending");
+
+                    const appliedDate = document.createElement("p");
+                    appliedDate.textContent =
+                        "Applied On: " +
+                        (student.applied_at
+                            ? new Date(student.applied_at).toLocaleDateString()
+                            : "Not available");
+
+                    div.appendChild(name);
+                    div.appendChild(usn);
+                    div.appendChild(branch);
+                    div.appendChild(semester);
+                    div.appendChild(cgpa);
+                    div.appendChild(role);
+                    div.appendChild(status);
+                    div.appendChild(appliedDate);
+
+                    applicantList.appendChild(div);
+
+                });
+
+            } catch (error) {
+
+                applicantList.textContent =
+                    "Unable to load student applicants.";
+
+                console.error("Applicants error:", error);
+
+            }
+        }
+
+
+        // POST NEW PLACEMENT DRIVE
+
+        document.getElementById("driveForm").addEventListener(
+            "submit",
+            async function(event) {
+
+                event.preventDefault();
+
+                const message = document.getElementById("message");
+
+                const driveData = {
+
+                    company_id: Number(companyId),
+
+                    role: document.getElementById("role").value.trim(),
+
+                    description:
+                        document.getElementById("description").value.trim(),
+
+                    cgpa: Number(
+                        document.getElementById("cgpa").value
+                    ),
+
+                    deadline:
+                        document.getElementById("deadline").value
+                };
+
+                try {
+
+                    const response = await fetch(
+                        "/api/drives",
+                        {
+                            method: "POST",
+
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+
+                            body: JSON.stringify(driveData)
+                        }
+                    );
+
+                    const data = await response.json();
+
+                    if (response.ok) {
+
+                        message.style.color = "green";
+
+                        message.textContent =
+                            data.message ||
+                            "Placement drive posted successfully!";
+
+                        document.getElementById("driveForm").reset();
+
+                        loadDrives();
+
+                        loadApplicants();
+
+                    } else {
+
+                        message.style.color = "red";
+
+                        message.textContent =
+                            data.message ||
+                            "Unable to post placement drive.";
+
+                    }
+
+                } catch (error) {
+
+                    message.style.color = "red";
+
+                    message.textContent =
+                        "Unable to connect to server.";
+
+                    console.error("Drive posting error:", error);
+
+                }
+
+            }
+        );
+
+
+        // INITIAL PAGE LOAD
+
+        loadDrives();
+
+        loadApplicants();
+
+    </script>
+
+</body>
+</html>

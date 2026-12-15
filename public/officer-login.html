@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Placement Officer Login - APSCE STU_PLACIFY.</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #eef2f7;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .login-box {
+            background: white;
+            padding: 35px;
+            width: 350px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+            text-align: center;
+        }
+
+        h2 {
+            color: #123c69;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 12px 0;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #123c69;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            background: #777;
+            cursor: not-allowed;
+        }
+
+        #message {
+            margin-top: 15px;
+            font-size: 14px;
+            overflow-wrap: anywhere;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="login-box">
+
+        <h2>APSCE STU_PLACIFY.</h2>
+        <h3>Placement Officer Login</h3>
+
+        <form id="officerLoginForm">
+
+            <input
+                type="text"
+                id="officerID"
+                placeholder="Officer ID"
+                autocomplete="username"
+                required
+            >
+
+            <input
+                type="password"
+                id="officerPassword"
+                placeholder="Password"
+                autocomplete="current-password"
+                required
+            >
+
+            <button type="submit" id="loginButton">
+                Login
+            </button>
+
+        </form>
+
+        <p id="message"></p>
+
+    </div>
+
+    <script>
+        const API_URL = "";
+
+        document.getElementById("officerLoginForm")
+            .addEventListener("submit", async function(event) {
+
+                event.preventDefault();
+
+                const id = document.getElementById("officerID").value.trim();
+                const password = document.getElementById("officerPassword").value;
+
+                const button = document.getElementById("loginButton");
+                const message = document.getElementById("message");
+
+                button.disabled = true;
+                button.textContent = "Logging in...";
+                message.textContent = "";
+
+                try {
+
+                    const response = await fetch(
+                        `${API_URL}/api/officer/login`,
+                        {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify({
+                                id: id,
+                                password: password
+                            })
+                        }
+                    );
+
+                    const responseText = await response.text();
+
+                    let data;
+
+                    try {
+                        data = JSON.parse(responseText);
+                    } catch {
+                        throw new Error(
+                            "Server returned an invalid response: " +
+                            responseText.substring(0, 150)
+                        );
+                    }
+
+                    if (!response.ok) {
+                        throw new Error(
+                            data.message || "Login failed. Please try again."
+                        );
+                    }
+
+                    if (!data.token) {
+                        throw new Error(
+                            data.message || "Login token was not received."
+                        );
+                    }
+
+                    sessionStorage.setItem("officerToken", data.token);
+
+                    message.style.color = "green";
+                    message.textContent = "Login successful! Redirecting...";
+
+                    window.location.href = "officer-dashboard.html";
+
+                } catch (error) {
+
+                    console.error("Officer Login Error:", error);
+
+                    message.style.color = "red";
+                    message.textContent = error.message;
+
+                } finally {
+
+                    button.disabled = false;
+                    button.textContent = "Login";
+
+                }
+
+            });
+    </script>
+
+</body>
+</html>

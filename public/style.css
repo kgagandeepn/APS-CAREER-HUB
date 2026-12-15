@@ -1,0 +1,528 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #f5f7fb;
+    color: #222;
+}
+
+/* HEADER */
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 7%;
+    background: #071b3a;
+    color: white;
+}
+
+.logo {
+    font-size: 24px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.logo img {
+    width: 55px;
+    height: 55px;
+    object-fit: contain;
+}
+
+.logo span {
+    color: #38bdf8;
+}
+nav a {
+    color: white;
+    text-decoration: none;
+    margin: 0 12px;
+}
+
+nav a:hover {
+    color: #38bdf8;
+}
+
+.login-btn,
+.main-btn {
+    background: #0ea5e9;
+    color: white;
+    padding: 12px 22px;
+    text-decoration: none;
+    border-radius: 6px;
+}
+
+/* HERO SECTION */
+
+.hero {
+    min-height: 100vh;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 8%;
+    background:
+        linear-gradient(rgba(0, 0, 0, 0.50), rgba(0, 0, 0, 0.50)),
+        url("aps-college.jpg") center center / cover no-repeat;
+    color: white;
+}
+
+.hero-content {
+    width: 100%;
+    max-width: 1100px;
+    text-align: center;
+    margin: auto;
+}
+
+.hero-content h1 {
+    font-size: 48px;
+    line-height: 1.3;
+    margin-bottom: 20px;
+}
+
+.hero-content span {
+    color: #38bdf8;
+}
+
+.hero-content p {
+    font-size: 18px;
+    margin: 0 auto 30px;
+    max-width: 600px;
+    line-height: 1.7;
+}
+
+@media (max-width: 768px) {
+    .hero-content h1 {
+        font-size: 34px;
+    }
+
+    .hero-content p {
+        font-size: 16px;
+    }
+}
+/* SECTIONS */
+
+section {
+    padding: 75px 10%;
+    text-align: center;
+}
+
+section h2 {
+    font-size: 32px;
+    margin-bottom: 25px;
+    color: #071b3a;
+}
+
+.about p,
+.companies p,
+.placements p {
+    max-width: 750px;
+    margin: auto;
+    line-height: 1.8;
+}
+
+/* LOGIN CARDS */
+
+.login-section {
+    background: #eaf2fc;
+}
+
+.cards {
+    display: flex;
+    justify-content: center;
+    gap: 25px;
+    flex-wrap: wrap;
+}
+
+.card {
+    background: white;
+    width: 280px;
+    padding: 35px 20px;
+    border-radius: 12px;
+    box-shadow: 0 5px 20px #00000012;
+}
+
+.card h3 {
+    margin-bottom: 15px;
+    color: #075985;
+}
+
+.card p {
+    line-height: 1.6;
+    margin-bottom: 20px;
+}
+
+button {
+    background: #075985;
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #0ea5e9;
+}
+
+/* FOOTER */
+
+footer {
+    background: #071b3a;
+    color: white;
+    text-align: center;
+    padding: 35px;
+    line-height: 2;
+}
+
+/* MOBILE */
+
+@media(max-width: 768px) {
+
+    header {
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    nav {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+    }
+
+    nav a {
+        margin: 0;
+    }
+
+    .hero-content h1 {
+        font-size: 34px;
+    }
+
+}
+.registration {
+    max-width: 550px;
+    margin: 40px auto;
+    background: white;
+    padding: 35px;
+    border-radius: 12px;
+    box-shadow: 0 5px 20px #00000015;
+}
+
+.registration h2 {
+    color: #075985;
+}
+
+.registration form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.registration input,
+.registration select {
+    padding: 13px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 15px;
+}
+
+.registration button {
+    padding: 14px;
+    font-size: 16px;
+}
+.dashboard {
+    padding: 50px 7%;
+}
+
+.dashboard h1 {
+    color: #071b3a;
+    margin-bottom: 15px;
+}
+
+.dashboard-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 25px;
+    margin-top: 35px;
+}
+
+.dash-card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 5px 20px #00000012;
+}
+
+.dash-card h3 {
+    color: #075985;
+    margin-bottom: 15px;
+}
+
+.dash-card p {
+    margin-bottom: 20px;
+    line-height: 1.6;
+}
+
+.dashboard-content {
+    background: white;
+    padding: 30px;
+    margin-top: 35px;
+    border-radius: 12px;
+    min-height: 150px;
+}
+#dashboard-content form {
+    max-width: 500px;
+    margin: 20px auto;
+    text-align: left;
+}
+
+#dashboard-content label {
+    display: block;
+    margin-top: 15px;
+    font-weight: bold;
+}
+
+#dashboard-content input,
+#dashboard-content select {
+    width: 100%;
+    padding: 12px;
+    margin-top: 6px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    box-sizing: border-box;
+}
+
+#dashboard-content form button {
+    background: #123c69;
+    color: white;
+    padding: 12px 25px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+#saveMessage {
+    color: green;
+    font-weight: bold;
+    text-align: center;
+}
+.academic-card {
+    max-width: 600px;
+    margin: 20px auto;
+    padding: 25px;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.1);
+    text-align: left;
+}
+
+.academic-card h3 {
+    color: #123c69;
+}
+
+.academic-card label {
+    display: block;
+    margin-top: 15px;
+    font-weight: bold;
+}
+
+.academic-card input {
+    width: 100%;
+    padding: 12px;
+    margin-top: 6px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    box-sizing: border-box;
+}
+
+.academic-card button {
+    background: #123c69;
+    color: white;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.resume-container {
+    max-width: 600px;
+    margin: 25px auto;
+    padding: 30px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.1);
+    text-align: center;
+}
+
+.resume-container h3 {
+    color: #123c69;
+}
+
+.resume-container input {
+    margin: 20px;
+    padding: 10px;
+    max-width: 100%;
+}
+
+.resume-container button {
+    background: #123c69;
+    color: white;
+    padding: 12px 20px;
+    margin: 8px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.company-card {
+    background: white;
+    padding: 22px;
+    margin: 20px 0;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.1);
+    border-left: 5px solid #123c69;
+}
+
+.company-card h3 {
+    color: #123c69;
+    font-size: 22px;
+}
+
+.company-card p {
+    margin: 10px 0;
+    color: #333;
+}
+
+.company-card button {
+    background: #123c69;
+    color: white;
+    padding: 10px 18px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.company-card button:hover {
+    background: #1d5b91;
+}
+.notification-card {
+    background: white;
+    padding: 20px;
+    margin: 18px 0;
+    border-radius: 10px;
+    border-left: 5px solid #123c69;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+}
+
+.notification-card h3 {
+    color: #123c69;
+    margin-bottom: 10px;
+}
+
+.notification-card p {
+    color: #444;
+    margin-bottom: 10px;
+}
+
+.notification-card small {
+    color: #777;
+    font-weight: bold;
+}
+.developed-by {
+    text-align: center;
+    padding: 25px 15px;
+    margin-top: 20px;
+    border-top: 1px solid rgba(255,255,255,0.2);
+}
+
+.developed-by h3 {
+    font-size: 18px;
+    margin-bottom: 15px;
+    letter-spacing: 2px;
+}
+
+.developers {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 15px 30px;
+}
+
+.developers span {
+    font-size: 14px;
+    font-weight: 500;
+}
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.logo img {
+    width: 55px;
+    height: 55px;
+    object-fit: contain;
+}
+.founder-section {
+    text-align: center;
+    margin: 25px auto;
+    padding: 20px;
+    border-top: 1px solid rgba(255,255,255,0.2);
+}
+
+.founder-section h3 {
+    font-size: 17px;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+}
+
+.founder-section p {
+    margin: 6px 0;
+}
+
+.founder-section strong {
+    font-size: 20px;
+}
+/* COLLEGE LOGO AND FOUNDER */
+
+.hero-identity {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 50px;
+    margin-bottom: 35px;
+}
+
+.college-logo img {
+    width: 130px;
+    height: 130px;
+    object-fit: contain;
+    background: white;
+    padding: 10px;
+    border-radius: 50%;
+}
+
+.founder-photo img {
+    width: 130px;
+    height: 130px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 4px solid white;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+}
+
+@media (max-width: 768px) {
+    .hero-identity {
+        gap: 25px;
+    }
+
+    .college-logo img,
+    .founder-photo img {
+        width: 95px;
+        height: 95px;
+    }
+}

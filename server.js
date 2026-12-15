@@ -17,6 +17,9 @@ app.use(express.json());
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(express.static(path.join(__dirname, "public"), {
+    index: false
+}));
 
 app.use(cors({
     origin: "http://127.0.0.1:5500",
@@ -238,18 +241,12 @@ const upload = multer({
 });
 
 // ==========================================
-// HOME API
+// APSCE STU_PLACIFY HOME PAGE
 // ==========================================
 
 app.get("/", (req, res) => {
-
-    res.send("APSCE STU_PLACIFY. Backend is Running Successfully!");
-
+    res.sendFile(path.join(__dirname, "public", "index.html"));
 });
-// ==========================================
-// EXCEL STUDENT DATA UPLOAD
-// ==========================================
-
 const excelUpload = multer({
     storage: multer.memoryStorage(),
     limits: {
@@ -2483,6 +2480,9 @@ app.get("/api/officer/teams", verifyOfficer, async (req, res) => {
     }
 });
 const PORT = process.env.PORT || 3000;
+app.get("/", (req, res) => {
+    res.sendFile(path.join(__dirname, "public", "index.html"));
+});
 
 app.listen(PORT, "0.0.0.0", () => {
     console.log(`APSCE STU_PLACIFY Server running on port ${PORT}`);

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Student Registration | APSCE STU_PLACIFY.</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <section class="registration">
+
+        <h2>Student Registration</h2>
+
+        <p>APS College of Engineering</p>
+<form id="registrationForm">
+
+    <input type="text" name="full_name"
+           placeholder="Student Full Name" required>
+
+    <input type="text" name="usn"
+           placeholder="University Seat Number (USN)" required>
+
+    <select name="branch" required>
+        <option value="">Select Department</option>
+        <option value="CSE">CSE</option>
+        <option value="ISE">ISE</option>
+        <option value="AIML">AIML</option>
+        <option value="Cyber Security">Cyber Security</option>
+        <option value="EC">EC</option>
+    </select>
+
+    <select name="semester" required>
+        <option value="">Select Semester</option>
+        <option value="3">3rd Semester</option>
+    </select>
+
+    <input type="email" name="email"
+           placeholder="Email Address" required>
+
+    <input type="tel" name="phone"
+           placeholder="Mobile Number"
+           pattern="[0-9]{10}" maxlength="10" required>
+
+    <input type="password" name="password"
+           placeholder="Create Password" required>
+
+    <input type="password" name="confirm_password"
+           placeholder="Confirm Password" required>
+
+    <button type="submit">Register Now</button>
+
+</form>
+    </section>
+
+    <script>
+document.getElementById("registrationForm")
+.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const form = event.target;
+    const formData = new FormData(form);
+
+    const password = formData.get("password");
+    const confirmPassword = formData.get("confirm_password");
+
+    if (password !== confirmPassword) {
+        alert("Passwords do not match!");
+        return;
+    }
+
+    const studentData = {
+        full_name: formData.get("full_name"),
+        usn: formData.get("usn"),
+        branch: formData.get("branch"),
+        semester: formData.get("semester"),
+        email: formData.get("email"),
+        phone: formData.get("phone"),
+        password: password
+    };
+
+    try {
+        const response = await fetch(
+            "/api/register",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(studentData)
+            }
+        );
+
+        const result = await response.json();
+
+        if (response.ok) {
+            alert(result.message);
+            form.reset();
+        } else {
+            alert(result.message);
+        }
+
+    } catch (error) {
+        alert("Unable to connect to APSCE STU_PLACIFY. server.");
+        console.error(error);
+    }
+
+});
+</script>
+</body>
+
+</html>
