@@ -2045,15 +2045,7 @@ console.log("COMPANY APPLICATIONS ROUTE REGISTERED");
 console.log("PROFILE UPDATE ROUTE REGISTERED");
 console.log("CHANGE PASSWORD ROUTE REGISTERED");
 
-console.log("REGISTERED ROUTES:");
 
-app.router.stack.forEach((r) => {
-
-    if (r.route) {
-        console.log(r.route.path);
-    }
-
-});
 
 // ==========================================
 // START SERVER
