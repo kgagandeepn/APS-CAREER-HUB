@@ -2492,3 +2492,12 @@ app.get("/api/officer/teams", verifyOfficer, async (req, res) => {
     }
 
 });
+// ==========================================
+// START APSCE STU_PLACIFY SERVER
+// ==========================================
+
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, "0.0.0.0", () => {
+    console.log(`APSCE STU_PLACIFY Server running on port ${PORT}`);
+});
