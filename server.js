@@ -2439,24 +2439,44 @@ app.get("/api/officer/team-assignments", verifyOfficer, async (req, res) => {
 // ==========================================
 // GET ALL TEAMS FOR OFFICER DASHBOARD
 // ==========================================
+// ==========================================
+// GET ALL TEAMS WITH STUDENT DETAILS
+// ==========================================
 
 app.get("/api/officer/teams", verifyOfficer, async (req, res) => {
+
     try {
 
         const [teams] = await db.query(`
             SELECT
-                st.id,
+                st.id AS team_id,
                 st.team_name,
-                COUNT(tm.id) AS member_count
+
+                ts.id AS team_student_id,
+                ts.student_name,
+                ts.usn,
+                ts.branch,
+                ts.phone,
+                ts.email,
+
+                COUNT(tm.id) OVER (
+                    PARTITION BY st.id
+                ) AS member_count
+
             FROM student_teams st
+
             LEFT JOIN team_members tm
                 ON tm.team_id = st.id
-            GROUP BY st.id, st.team_name
-            ORDER BY st.id ASC
+
+            LEFT JOIN team_students ts
+                ON ts.id = tm.team_student_id
+
+            ORDER BY st.id ASC, ts.student_name ASC
         `);
 
         res.json({
             status: "success",
+            totalTeams: [...new Set(teams.map(team => team.team_id))].length,
             teams: teams
         });
 
@@ -2470,12 +2490,5 @@ app.get("/api/officer/teams", verifyOfficer, async (req, res) => {
         });
 
     }
-});
-const PORT = process.env.PORT || 3000;
-app.get("/", (req, res) => {
-    res.sendFile(path.join(__dirname, "public", "index.html"));
-});
 
-app.listen(PORT, "0.0.0.0", () => {
-    console.log(`APSCE STU_PLACIFY Server running on port ${PORT}`);
 });

@@ -553,7 +553,7 @@ async function searchStudent() {
     try {
 
         const response = await fetch(
-            `/api/students?search=${encodeURIComponent(search)}`,
+            `http://localhost:3000/api/students?search=${encodeURIComponent(search)}`,
             {
                 headers: getOfficerHeaders()
             }
@@ -637,7 +637,7 @@ async function uploadTeamStudents() {
     try {
 
         const response = await fetch(
-            "/api/officer/team-students/import",
+            "http://localhost:3000/api/officer/team-students/import",
             {
                 method: "POST",
                 headers: getOfficerHeaders(),
@@ -698,36 +698,35 @@ async function loadOfficerTeams() {
 
     try {
 
-        const response = await fetch(
-            "/api/officer/teams",
-            {
-                headers: getOfficerHeaders()
-            }
-        );
+        const response = await fetch("/api/officer/teams", {
+            headers: getOfficerHeaders()
+        });
 
         const data = await response.json();
 
-        if (data.status !== "success") {
-            container.innerHTML = data.message || "Unable to load teams.";
-            return;
+        if (!response.ok || data.status !== "success") {
+            throw new Error(data.message || "Unable to load teams.");
         }
 
         const groupedTeams = {};
 
         data.teams.forEach(student => {
 
-            if (!groupedTeams[student.team_id]) {
+            const teamId = student.team_id;
 
-                groupedTeams[student.team_id] = {
-                    id: student.team_id,
+            if (!groupedTeams[teamId]) {
+
+                groupedTeams[teamId] = {
+                    id: teamId,
                     name: student.team_name,
-                    members: []
+                    members: [],
+                    member_count: Number(student.member_count || 0)
                 };
 
             }
 
-            if (student.student_name) {
-                groupedTeams[student.team_id].members.push(student);
+            if (student.team_student_id) {
+                groupedTeams[teamId].members.push(student);
             }
 
         });
@@ -740,9 +739,11 @@ async function loadOfficerTeams() {
 
         console.error("Team loading error:", error);
 
-        container.innerHTML = "Error loading teams: " + escapeHTML(error.message);
+        container.innerHTML =
+            "Error loading teams: " + escapeHTML(error.message);
 
     }
+
 }
 
 
@@ -756,18 +757,34 @@ function displayOfficerTeams(teams) {
 
     if (!container) return;
 
-    if (!teams.length) {
-        container.innerHTML = "<h3>No matching teams or students found.</h3>";
+    if (!teams || teams.length === 0) {
+        container.innerHTML = "<h3>No teams found.</h3>";
         return;
     }
 
-    container.innerHTML = teams.map(team => `
+    let totalStudents = 0;
+
+    teams.forEach(team => {
+        totalStudents += team.members.length;
+    });
+
+    let html = `
+        <div class="section-card">
+            <h2>Team Summary</h2>
+            <p><b>Total Teams:</b> ${teams.length}</p>
+            <p><b>Total Students:</b> ${totalStudents}</p>
+        </div>
+    `;
+
+    html += teams.map(team => `
 
         <div class="section-card">
 
             <h3>${escapeHTML(team.name)}</h3>
 
-            <p>Total Members: ${team.members.length}</p>
+            <p>
+                <b>Total Members:</b> ${team.members.length}
+            </p>
 
             <div style="overflow-x:auto;">
 
@@ -800,54 +817,9 @@ function displayOfficerTeams(teams) {
         </div>
 
     `).join("");
+
+    container.innerHTML = html;
 }
-
-
-// ==========================================
-// SEARCH TEAMS
-// ==========================================
-
-function filterOfficerTeams() {
-
-    const input = document.getElementById("teamSearchInput");
-
-    if (!input || !window.officerTeamGroups) return;
-
-    const searchText = input.value.toLowerCase().trim();
-
-    const filteredTeams = window.officerTeamGroups.filter(team => {
-
-        const teamMatches =
-            String(team.id).includes(searchText) ||
-            (team.name || "").toLowerCase().includes(searchText);
-
-        const studentMatches = team.members.some(member =>
-
-            (member.student_name || "").toLowerCase().includes(searchText) ||
-            (member.usn || "").toLowerCase().includes(searchText)
-
-        );
-
-        return teamMatches || studentMatches;
-
-    });
-
-    displayOfficerTeams(filteredTeams);
-}
-
-
-function clearTeamSearch() {
-
-    const input = document.getElementById("teamSearchInput");
-
-    if (input) input.value = "";
-
-    if (window.officerTeamGroups) {
-        displayOfficerTeams(window.officerTeamGroups);
-    }
-}
-
-
 // ==========================================
 // EXPORT TEAMS TO EXCEL
 // ==========================================
@@ -902,7 +874,7 @@ async function loadTaskAllocationTeams() {
     try {
 
         const response = await fetch(
-            "/api/officer/teams",
+            "http://localhost:3000/api/officer/teams",
             {
                 headers: getOfficerHeaders()
             }
@@ -981,7 +953,7 @@ async function allocateTeamTask() {
         result.innerHTML = "Assigning team task...";
 
         const response = await fetch(
-            "/api/officer/team-assignments",
+            "http://localhost:3000/api/officer/team-assignments",
             {
                 method: "POST",
                 headers: {
@@ -1054,7 +1026,7 @@ async function loadAssignedTasks() {
     try {
 
         const response = await fetch(
-            "/api/officer/team-assignments",
+            "http://localhost:3000/api/officer/team-assignments",
             {
                 headers: getOfficerHeaders()
             }
@@ -1313,7 +1285,7 @@ async function displayCompanies() {
     try {
 
         const response = await fetch(
-            "/api/companies"
+            "http://localhost:3000/api/companies"
         );
 
         const result = await response.json();
@@ -1367,7 +1339,7 @@ async function loadDriveCompanies() {
 
     try {
 
-        const response = await fetch("/api/companies");
+        const response = await fetch("http://localhost:3000/api/companies");
 
         const result = await response.json();
 
@@ -1427,7 +1399,7 @@ async function addDrive() {
 
     try {
 
-        const response = await fetch("/api/drives", {
+        const response = await fetch("http://localhost:3000/api/drives", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -1481,7 +1453,7 @@ async function displayDrives() {
     try {
 
         const response = await fetch(
-            "/api/drives"
+            "http://localhost:3000/api/drives"
         );
 
         const result = await response.json();
@@ -1542,7 +1514,7 @@ async function deleteDrive(id) {
     try {
 
         const response = await fetch(
-            `/api/drives/${id}`,
+            `http://localhost:3000/api/drives/${id}`,
             {
                 method: "DELETE"
             }
@@ -1588,7 +1560,7 @@ async function displayNotifications() {
     try {
 
         const response = await fetch(
-            "/api/notifications"
+            "http://localhost:3000/api/notifications"
         );
 
         const result = await response.json();
@@ -1653,7 +1625,7 @@ async function addNotification() {
     try {
 
         const response = await fetch(
-            "/api/notifications",
+            "http://localhost:3000/api/notifications",
             {
                 method: "POST",
                 headers: {
@@ -1708,7 +1680,7 @@ async function deleteNotification(id) {
     try {
 
         const response = await fetch(
-            `/api/notifications/${id}`,
+            `http://localhost:3000/api/notifications/${id}`,
             {
                 method: "DELETE"
             }
@@ -1832,7 +1804,7 @@ async function displayApplications() {
     try {
 
         const response = await fetch(
-            "/api/officer/applications",
+            "http://localhost:3000/api/officer/applications",
             {
                 headers: getOfficerHeaders()
             }
@@ -1918,7 +1890,7 @@ async function updateOfficerApplicationStatus(applicationId, status) {
     try {
 
         const response = await fetch(
-            `/api/officer/applications/${applicationId}/status`,
+            `http://localhost:3000/api/officer/applications/${applicationId}/status`,
             {
                 method: "PUT",
                 headers: {
