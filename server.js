@@ -2492,6 +2492,77 @@ app.get("/api/officer/teams", verifyOfficer, async (req, res) => {
     }
 
 });
+
+// ==========================================
+// GENERAL OFFICER NOTIFICATIONS
+// ==========================================
+
+// GET: Display published notifications
+app.get("/api/notifications", async (req, res) => {
+    try {
+        const [notifications] = await db.query(`
+            SELECT id, title, message, created_at
+            FROM notifications
+            ORDER BY created_at DESC
+        `);
+
+        res.json({
+            status: "success",
+            notifications
+        });
+
+    } catch (error) {
+        console.error("Fetch notifications error:", error);
+
+        res.status(500).json({
+            status: "error",
+            message: error.message
+        });
+    }
+});
+
+
+// POST: Publish a notification
+app.post("/api/notifications", async (req, res) => {
+    try {
+        const { title, message } = req.body;
+
+        if (!title || !message) {
+            return res.status(400).json({
+                status: "error",
+                message: "Title and message are required."
+            });
+        }
+
+        if (title.length > 150) {
+            return res.status(400).json({
+                status: "error",
+                message: "Title cannot exceed 150 characters."
+            });
+        }
+
+        const [result] = await db.query(
+            `INSERT INTO notifications (title, message)
+             VALUES (?, ?)`,
+            [title.trim(), message.trim()]
+        );
+
+        res.json({
+            status: "success",
+            message: "Notification published successfully!",
+            notificationId: result.insertId
+        });
+
+    } catch (error) {
+        console.error("Publish notification error:", error);
+
+        res.status(500).json({
+            status: "error",
+            message: error.message
+        });
+    }
+});
+
 // ==========================================
 // START APSCE STU_PLACIFY SERVER
 // ==========================================
