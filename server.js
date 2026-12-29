@@ -2437,6 +2437,79 @@ app.get("/api/officer/team-assignments", verifyOfficer, async (req, res) => {
 // START APSCE STU_PLACIFY. SERVER
 // ==========================================
 // ==========================================
+// STUDENT - GET MY TEAM TASKS
+// ==========================================
+
+app.get("/api/student/team-assignments", verifyStudent, async (req, res) => {
+
+    try {
+
+        const studentUSN = req.student.usn;
+
+        const [assignments] = await db.query(
+            `
+            SELECT
+                ta.id AS assignment_id,
+                ta.team_id,
+                st.team_name,
+                ta.title,
+                ta.description,
+                ta.start_date,
+                ta.due_date,
+                ta.status AS task_status,
+
+                COALESCE(
+                    tap.status,
+                    'Not Started'
+                ) AS member_status,
+
+                tap.updated_at AS progress_updated_at,
+                ta.created_at
+
+            FROM team_students ts
+
+            INNER JOIN team_members tm
+                ON tm.team_student_id = ts.id
+
+            INNER JOIN student_teams st
+                ON st.id = tm.team_id
+
+            INNER JOIN team_assignments ta
+                ON ta.team_id = tm.team_id
+                AND (
+                    ta.team_student_id IS NULL
+                    OR ta.team_student_id = ts.id
+                )
+
+            LEFT JOIN team_assignment_progress tap
+                ON tap.assignment_id = ta.id
+                AND tap.team_student_id = ts.id
+
+            WHERE ts.usn = ?
+
+            ORDER BY ta.id DESC
+            `,
+            [studentUSN]
+        );
+
+        res.json({
+            status: "success",
+            assignments: assignments
+        });
+
+    } catch (error) {
+
+        console.error("Student Team Tasks Error:", error);
+
+        res.status(500).json({
+            status: "error",
+            message: "Unable to fetch team tasks."
+        });
+
+    }
+
+});
+// ==========================================
 // GET ALL TEAMS FOR OFFICER DASHBOARD
 // ==========================================
 // ==========================================
@@ -2491,76 +2564,6 @@ app.get("/api/officer/teams", verifyOfficer, async (req, res) => {
 
     }
 
-});
-
-// ==========================================
-// GENERAL OFFICER NOTIFICATIONS
-// ==========================================
-
-// GET: Display published notifications
-app.get("/api/notifications", async (req, res) => {
-    try {
-        const [notifications] = await db.query(`
-            SELECT id, title, message, created_at
-            FROM notifications
-            ORDER BY created_at DESC
-        `);
-
-        res.json({
-            status: "success",
-            notifications
-        });
-
-    } catch (error) {
-        console.error("Fetch notifications error:", error);
-
-        res.status(500).json({
-            status: "error",
-            message: error.message
-        });
-    }
-});
-
-
-// POST: Publish a notification
-app.post("/api/notifications", async (req, res) => {
-    try {
-        const { title, message } = req.body;
-
-        if (!title || !message) {
-            return res.status(400).json({
-                status: "error",
-                message: "Title and message are required."
-            });
-        }
-
-        if (title.length > 150) {
-            return res.status(400).json({
-                status: "error",
-                message: "Title cannot exceed 150 characters."
-            });
-        }
-
-        const [result] = await db.query(
-            `INSERT INTO notifications (title, message)
-             VALUES (?, ?)`,
-            [title.trim(), message.trim()]
-        );
-
-        res.json({
-            status: "success",
-            message: "Notification published successfully!",
-            notificationId: result.insertId
-        });
-
-    } catch (error) {
-        console.error("Publish notification error:", error);
-
-        res.status(500).json({
-            status: "error",
-            message: error.message
-        });
-    }
 });
 
 // ==========================================
