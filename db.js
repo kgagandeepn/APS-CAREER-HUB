@@ -10,7 +10,7 @@ const db = mysql.createPool({
     port: Number(process.env.DB_PORT) || 4000,
 
     ssl: {
-        rejectUnauthorized: true
+        minVersion: "TLSv1.2"
     },
 
     waitForConnections: true,
